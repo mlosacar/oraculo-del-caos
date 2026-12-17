@@ -16,8 +16,6 @@
     <!-- Tailwind CSS para diseño responsivo y moderno -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Tone.js para efectos de sonido sintetizados -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     
     <!-- Tipografía Inter desde Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
@@ -803,7 +801,6 @@
         let invocationCount = 0;
         let currentColor = '#d946ef';
         let soundEnabled = true;
-        let synth = null;
 
         // Sets para rastrear elementos ya vistos y evitar repeticiones
         const seenItems = {
@@ -938,27 +935,84 @@
         }
 
         /**
-         * Genera un acorde mágico aleatorio usando Tone.js
+         * Sonido mágico con Web Audio (sin librerías externas).
+         * Pensado para iPhone: suena aunque esté en modo silencio,
+         * y se recupera si la app pasa a segundo plano.
          */
-        async function playMagicSound() {
+        let audioCtx = null;
+        const NOTE_FREQ = { C5: 523.25, E5: 659.25, G5: 783.99, B5: 987.77, D6: 1174.66 };
+
+        function getAudioCtx() {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            // Un contexto cerrado o "interrumpido" por iOS a veces no revive: se crea uno nuevo
+            if (audioCtx && (audioCtx.state === 'closed' || audioCtx.state === 'interrupted')) {
+                try { audioCtx.close(); } catch (e) {}
+                audioCtx = null;
+            }
+            if (!audioCtx) {
+                try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+                audioCtx = new AC();
+            }
+            if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+
+        // Desbloquea el audio en el primer toque (requisito de iPhone)
+        function unlockAudio() {
+            if (!soundEnabled) return;
+            if (audioCtx && audioCtx.state === 'running') return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const buf = ctx.createBuffer(1, 1, 22050);
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.connect(ctx.destination);
+                src.start(0);
+            } catch (e) {}
+        }
+        ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown'].forEach(ev =>
+            document.addEventListener(ev, unlockAudio, { passive: true, capture: true })
+        );
+        // Al volver a la app, despertar el audio
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') {
+                audioCtx.resume().catch(() => {});
+            }
+        });
+        window.addEventListener('pageshow', () => {
+            if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+        });
+
+        function playNote(ctx, freq, when) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, when);
+            gain.gain.setValueAtTime(0.0001, when);
+            gain.gain.linearRampToValueAtTime(0.18, when + 0.02);          // ataque
+            gain.gain.exponentialRampToValueAtTime(0.05, when + 0.15);     // caída
+            gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.95);   // desvanecer
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(when);
+            osc.stop(when + 1);
+        }
+
+        function playMagicSound() {
             if (!soundEnabled) return;
             try {
-                if (Tone.context.state !== 'running') {
-                    await Tone.start();
-                }
-                if (!synth) {
-                    synth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: "sine" },
-                        envelope: { attack: 0.02, decay: 0.3, sustain: 0.1, release: 0.8 }
-                    }).toDestination();
-                    synth.volume.value = -12;
-                }
-                const notes = ["C5", "E5", "G5", "B5", "D6"];
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const notes = Object.keys(NOTE_FREQ);
                 const n1 = notes[Math.floor(Math.random() * notes.length)];
                 const n2 = notes[Math.floor(Math.random() * notes.length)];
-                synth.triggerAttackRelease([n1, n2], "16n");
+                const t = ctx.currentTime + 0.02;
+                playNote(ctx, NOTE_FREQ[n1], t);
+                playNote(ctx, NOTE_FREQ[n2], t);
             } catch (e) {
-                console.warn("Audio bloqueado o no disponible:", e);
+                console.warn("Audio no disponible:", e);
+                audioCtx = null; // reintentar con un contexto nuevo la próxima vez
             }
         }
 
@@ -1130,6 +1184,7 @@
             soundEnabled = !soundEnabled;
             soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
             showToast(soundEnabled ? "Sonido activado" : "Sonido silenciado");
+            if (soundEnabled) playMagicSound();
             saveState();
         });
 
