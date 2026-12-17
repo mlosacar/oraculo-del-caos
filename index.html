@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="icon" type="image/png" href="icon-192.png">
-    <title>Oráculo del Caos - 395 Invocaciones</title>
+    <title>Oráculo del Caos - 596 Invocaciones</title>
     
     <!-- Tailwind CSS para diseño responsivo y moderno -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -92,7 +92,7 @@
         <div class="flex items-center justify-between mb-6 gap-2">
             <div id="statusBadge" style="color: var(--accent-text);" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold tracking-wider uppercase border border-white/10">
                 <span id="statusDot" style="background-color: var(--accent-dot);" class="w-2 h-2 rounded-full animate-ping"></span>
-                <span>Oráculo 395 Invocaciones</span>
+                <span>Oráculo <span id="badgeCount">596</span> Invocaciones</span>
             </div>
             
             <div class="flex items-center gap-1.5">
@@ -116,13 +116,13 @@
             Oráculo del Caos
         </h1>
         <p class="text-slate-400 text-xs sm:text-sm mb-6">
-            <span id="totalCount">395</span> retos, inventos, datos y arte. Sin repetir hasta completarlos todos.
+            <span id="totalCount">596</span> retos, inventos, datos y arte. Sin repetir hasta completarlos todos.
         </p>
 
         <!-- Selector de Categorías -->
         <div class="flex flex-wrap justify-center gap-2 mb-6" id="categoryButtons">
             <button data-cat="todo" class="cat-btn active px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-950 transition cursor-pointer">
-                🎲 Todo (395)
+                🎲 Todo (596)
             </button>
             <button data-cat="reto" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
                 ⚡ Retos (120)
@@ -1306,7 +1306,10 @@
                 btn.textContent = btn.textContent.replace(/\(\d+\)/, `(${n})`);
             });
             counterEl.textContent = invocationCount;
-            document.getElementById('totalCount').textContent = Object.values(database).reduce((x, arr) => x + arr.length, 0);
+            const totalItems = Object.values(database).reduce((x, arr) => x + arr.length, 0);
+            document.getElementById('totalCount').textContent = totalItems;
+            document.getElementById('badgeCount').textContent = totalItems;
+            document.title = `Oráculo del Caos - ${totalItems} Invocaciones`;
             soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
             if (currentTheme !== 'cosmic') applyInterfaceTheme(currentTheme, true);
             updateRemaining();
