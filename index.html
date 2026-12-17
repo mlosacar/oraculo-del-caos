@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Oráculo">
+    <meta name="theme-color" content="#020617">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <title>Oráculo del Caos - 395 Invocaciones</title>
+    
+    <!-- Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tone.js para efectos de sonido sintetizados -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <!-- Tipografía Inter desde Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #020617;
+            --card-bg: rgba(15, 23, 42, 0.65);
+            --accent-from: #c026d3;
+            --accent-to: #4f46e5;
+            --accent-text: #f0abfc;
+            --accent-dot: #e879f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            overflow-x: hidden;
+            user-select: none; /* Evita selección accidental al hacer clics rápidos */
+            transition: background-color 0.5s ease;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation; /* Sin zoom al tocar dos veces */
+            padding-top: max(1rem, env(safe-area-inset-top));
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+
+        /* Efecto cristal esmerilado (Glassmorphism) */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            transition: background 0.5s ease;
+        }
+
+        .btn-accent {
+            background: linear-gradient(to right, var(--accent-from), var(--accent-to));
+            transition: all 0.3s ease;
+        }
+        .btn-accent:hover {
+            filter: brightness(1.12);
+        }
+
+        /* Animación de flotación suave para la tarjeta principal */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 5s ease-in-out infinite;
+        }
+
+        /* Animación de aparición al invocar un nuevo resultado */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .pop-in {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col items-center justify-center p-4 relative">
+
+    <!-- Lienzo de fondo para el sistema de partículas interactivas -->
+    <canvas id="particleCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Contenedor Principal (Tarjeta Glassmorphism) -->
+    <main class="relative z-10 w-full max-w-lg glass-card rounded-3xl p-6 sm:p-8 text-center animate-float">
+        
+        <!-- Encabezado superior: Etiqueta de estado, selector de tema y control de sonido -->
+        <div class="flex items-center justify-between mb-6 gap-2">
+            <div id="statusBadge" style="color: var(--accent-text);" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold tracking-wider uppercase border border-white/10">
+                <span id="statusDot" style="background-color: var(--accent-dot);" class="w-2 h-2 rounded-full animate-ping"></span>
+                <span>Oráculo 395 Invocaciones</span>
+            </div>
+            
+            <div class="flex items-center gap-1.5">
+                <!-- Selector rápido de tema de interfaz -->
+                <div class="flex items-center gap-1 bg-white/10 px-2 py-1.5 rounded-full border border-white/10" title="Cambiar tema de interfaz">
+                    <button data-theme="cosmic" aria-label="Tema Cósmico" class="theme-btn w-4 h-4 rounded-full bg-fuchsia-500 ring-2 ring-white scale-110 transition cursor-pointer"></button>
+                    <button data-theme="emerald" aria-label="Tema Esmeralda" class="theme-btn w-4 h-4 rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="ocean" aria-label="Tema Océano" class="theme-btn w-4 h-4 rounded-full bg-cyan-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="solar" aria-label="Tema Solar" class="theme-btn w-4 h-4 rounded-full bg-amber-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="crimson" aria-label="Tema Carmesí" class="theme-btn w-4 h-4 rounded-full bg-rose-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                </div>
+
+                <button id="soundToggle" aria-label="Alternar sonido" class="p-2 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 transition text-sm cursor-pointer">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Título y Subtítulo -->
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent mb-2">
+            Oráculo del Caos
+        </h1>
+        <p class="text-slate-400 text-xs sm:text-sm mb-6">
+            395 retos, inventos, datos y arte. Sin repetir hasta completarlos todos.
+        </p>
+
+        <!-- Selector de Categorías -->
+        <div class="flex flex-wrap justify-center gap-2 mb-6" id="categoryButtons">
+            <button data-cat="todo" class="cat-btn active px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-950 transition cursor-pointer">
+                🎲 Todo (395)
+            </button>
+            <button data-cat="reto" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
+                ⚡ Retos (120)
+            </button>
+            <button data-cat="idea" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
+                💡 Inventos (80)
+            </button>
+            <button data-cat="dato" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
+                🧠 Datos (100)
+            </button>
+            <button data-cat="arte" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
+                🎨 Arte (95)
+            </button>
+        </div>
+
+        <!-- Caja de Resultados -->
+        <div id="resultBox" class="min-h-[185px] flex flex-col items-center justify-center p-5 rounded-2xl bg-black/40 border border-white/10 mb-6 transition-colors">
+            <span id="resultEmoji" class="text-5xl mb-3 select-none">🔮</span>
+            <p id="resultCategory" style="color: var(--accent-dot);" class="text-xs font-bold uppercase tracking-widest mb-1.5">
+                Esperando invocación
+            </p>
+            <h2 id="resultText" class="text-base sm:text-lg font-medium leading-relaxed select-text">
+                El universo está listo. ¿Qué descubrirás hoy?
+            </h2>
+            
+            <!-- Paleta de color generada dinámicamente -->
+            <div id="colorPalette" class="hidden flex items-center gap-2.5 mt-4 pt-3 border-t border-white/10 w-full justify-center">
+                <span class="text-xs text-slate-400">Vibra cromática:</span>
+                <div id="colorSwatch" class="w-5 h-5 rounded-full border border-white/40 shadow-sm"></div>
+                <button id="colorHex" title="Clic para copiar color" class="text-xs font-mono bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                    #FFFFFF
+                </button>
+            </div>
+        </div>
+
+        <!-- Botones de Acción Principal -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button id="generateBtn" class="btn-accent flex-1 py-4 px-6 rounded-2xl font-bold text-white active:scale-95 transition shadow-lg flex items-center justify-center gap-2 cursor-pointer">
+                ✨ Invocar Aleatoriedad
+            </button>
+            <button id="copyBtn" class="py-4 px-5 rounded-2xl font-semibold bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/10 cursor-pointer">
+                📋 Copiar
+            </button>
+        </div>
+
+        <!-- Pie de tarjeta con estadísticas y atajos -->
+        <div class="mt-6 text-xs text-slate-500 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
+            <span>Invocaciones: <strong id="counter" class="text-slate-300">0</strong></span>
+            <span class="hidden sm:inline">•</span>
+            <span class="hidden sm:inline">Atajo: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">Espacio</kbd></span>
+            <span>•</span>
+            <span>Disponibles: <strong id="remaining" class="text-slate-300">-</strong></span>
+        </div>
+    </main>
+
+    <!-- Notificación flotante (Toast) en lugar de alert() -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-3 rounded-xl shadow-2xl translate-y-24 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        ¡Copiado al portapapeles!
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. BASE DE DATOS DE RETOS, IDEAS Y DATOS
+        // ==========================================
+        const database = {
+            reto: [
+                {emoji:"🎨",text:"Dibuja un animal mitológico usando solo 5 figuras geométricas en 60 segundos."},
+                {emoji:"✍️",text:"Escribe una historia de ciencia ficción completa en exactamente 15 palabras."},
+                {emoji:"🧘",text:"Bebe un vaso de agua y estira tus brazos hacia el techo durante 30 segundos."},
+                {emoji:"📸",text:"Toma una foto artística de un objeto cotidiano desde un ángulo inusual."},
+                {emoji:"🎵",text:"Inventa un ritmo usando solo objetos de tu escritorio."},
+                {emoji:"🗣️",text:"Explica cómo funciona el Wi-Fi como si se lo contaras a un caballero medieval."},
+                {emoji:"🧩",text:"Nombra 5 objetos azules que puedas ver sin moverte."},
+                {emoji:"🐉",text:"Diseña un dragón que se alimente solo de memes."},
+                {emoji:"🏠",text:"Dibuja tu casa ideal en una servilleta, con 1 habitación secreta."},
+                {emoji:"🤖",text:"Inventa un robot que te ayude con la tarea y dale un nombre y una debilidad."},
+                {emoji:"🍕",text:"Crea una pizza con un ingrediente que nadie usaría. Describe su sabor."},
+                {emoji:"🎤",text:"Canta el coro de tu canción favorita como si fueras un villano de película."},
+                {emoji:"🕵️",text:"Escribe 3 pistas para que alguien adivine qué objeto tienes en la mano."},
+                {emoji:"🌍",text:"Inventa un país nuevo: nombre, bandera, comida típica y una ley absurda."},
+                {emoji:"📱",text:"Diseña un celular que se doble 10 veces. ¿Para qué usarías cada doblez?"},
+                {emoji:"🚀",text:"Si pudieras ir a Marte con 3 cosas, ¿cuáles llevarías y por qué?"},
+                {emoji:"🦸",text:"Crea un superhéroe cuyo poder sea controlar el sueño. ¿Cuál es su kriptonita?"},
+                {emoji:"🎲",text:"Lanza un dado imaginario y dibuja lo que salga: 1=gato, 2=alien, 3=robot."},
+                {emoji:"✏️",text:"Dibuja tu cara con la mano izquierda (o derecha si eres zurdo) en 30 segundos."},
+                {emoji:"🎭",text:"Imita a un animal y haz que alguien adivine cuál es sin hablar."},
+                {emoji:"🍦",text:"Inventa un sabor de helado que sepa a tu día de hoy."},
+                {emoji:"📚",text:"Cambia el final de tu película favorita en 2 frases."},
+                {emoji:"🧪",text:"Mezcla 2 colores que nunca has mezclado y ponle nombre al resultado."},
+                {emoji:"🎯",text:"Lanza un papel a un bote de basura desde 3 metros. Tienes 3 intentos."},
+                {emoji:"🎮",text:"Inventa un videojuego donde el villano sea un calcetín perdido."},
+                {emoji:"💬",text:"Escribe un mensaje usando solo emojis que cuente tu día."},
+                {emoji:"🖐️",text:"Haz 10 segundos de equilibrio en un pie con los ojos cerrados."},
+                {emoji:"🐾",text:"Camina como un animal por la habitación por 20 segundos."},
+                {emoji:"🧠",text:"Piensa en 10 usos diferentes para un clip en 1 minuto."},
+                {emoji:"🎻",text:"Tararea una canción y que otra persona adivine cuál es."},
+                {emoji:"🌈",text:"Nombra un objeto de cada color del arcoíris que tengas cerca."},
+                {emoji:"🍋",text:"Describe el sabor del limón sin usar la palabra ácido."},
+                {emoji:"📖",text:"Abre un libro en una página al azar y lee la primera frase con voz de noticiero."},
+                {emoji:"🪑",text:"Construye una torre con 5 objetos de tu cuarto sin que se caiga."},
+                {emoji:"🔤",text:"Di el abecedario al revés lo más rápido que puedas."},
+                {emoji:"🕰️",text:"Quédate en silencio total por 30 segundos y escucha 3 sonidos."},
+                {emoji:"🦁",text:"Ruge como un león, luego maúlla como gato, luego ladra como perro."},
+                {emoji:"📦",text:"Si tu mochila fuera una nave espacial, ¿qué llevarías para sobrevivir?"},
+                {emoji:"🎨",text:"Dibuja un monstruo amigable que te cuide mientras duermes."},
+                {emoji:"🧊",text:"Inventa un superpoder que solo funcione cuando tienes frío."},
+                {emoji:"🍫",text:"Si el chocolate pudiera hablar, ¿qué te diría hoy?"},
+                {emoji:"🪐",text:"Inventa un planeta donde todo flota. ¿Cómo viven ahí?"},
+                {emoji:"🎸",text:"Haz un solo de guitarra imaginaria de 10 segundos."},
+                {emoji:"📷",text:"Haz una cara graciosa y manténla por 10 segundos sin reírte."},
+                {emoji:"✨",text:"Pide un deseo en voz alta y dibújalo en 20 segundos."},
+                {emoji:"🐢",text:"Camina en cámara lenta por la habitación como si fueras en la Luna."},
+                {emoji:"🍩",text:"Diseña una dona con la forma de tu animal favorito."},
+                {emoji:"📝",text:"Escribe tu nombre con la letra más bonita que puedas."},
+                {emoji:"🤫",text:"Juega a decir una palabra y que el otro diga otra que rime, por 1 minuto."},
+                {emoji:"🌟",text:"Nombra 3 cosas por las que estás agradecido hoy."},
+                {emoji:"🎪",text:"Haz un truco de magia falso y preséntalo como si fuera real."},
+                {emoji:"🧦",text:"Ponte un calcetín en la mano y haz un títere que hable."},
+                {emoji:"🍉",text:"Inventa una fruta que no existe: nombre, color, sabor y dónde crece."},
+                {emoji:"📱",text:"Describe tu celular como si fuera un ser vivo."},
+                {emoji:"🛸",text:"Si un alien llega a tu casa, ¿qué le enseñarías primero?"},
+                {emoji:"🏗️",text:"Construye un puente con libros que aguante un celular."},
+                {emoji:"🎭",text:"Actúa como si tuvieras 100 años y contaras una historia de tu juventud."},
+                {emoji:"💡",text:"Piensa en un invento para no tener que tender la cama nunca más."},
+                {emoji:"🐳",text:"Si fueras una ballena, ¿a qué lugar viajarías?"},
+                {emoji:"🎁",text:"Envuelve un objeto con papel periódico como si fuera un regalo de lujo."},
+                {emoji:"🌊",text:"Imita el sonido del mar, luego del viento, luego de la lluvia."},
+                {emoji:"🧙",text:"Inventa un hechizo para hacer la tarea en 1 segundo. ¿Qué pasa si falla?"},
+                {emoji:"🍿",text:"Inventa una película de terror donde el monstruo sea una palomita gigante."},
+                {emoji:"🖍️",text:"Dibuja algo sin levantar el lápiz del papel."},
+                {emoji:"🎢",text:"Diseña una montaña rusa que pase por tu casa."},
+                {emoji:"📏",text:"Mide tu brazo con objetos: ¿cuántos lápices mide?"},
+                {emoji:"🦖",text:"Si tuvieras un dinosaurio de mascota, ¿cómo lo llamarías y qué comería?"},
+                {emoji:"🍓",text:"Inventa un batido con 3 ingredientes raros y ponle nombre."},
+                {emoji:"🔍",text:"Encuentra algo en tu cuarto que empiece con la letra que elijas."},
+                {emoji:"🎤",text:"Habla como robot por 30 segundos."},
+                {emoji:"🌙",text:"Inventa una historia de por qué la Luna a veces desaparece."},
+                {emoji:"🧸",text:"Dale una voz graciosa a tu peluche o almohada y hazlo hablar."},
+                {emoji:"🚲",text:"Si tu bicicleta pudiera volar, ¿a dónde irías primero?"},
+                {emoji:"🎨",text:"Dibuja un autorretrato como si fueras un personaje de videojuego."},
+                {emoji:"📖",text:"Inventa el título de un libro que te gustaría leer."},
+                {emoji:"🧃",text:"Si pudieras convertirte en un jugo, ¿de qué sabor serías?"},
+                {emoji:"🏆",text:"Inventa un deporte nuevo que se juegue con almohadas."},
+                {emoji:"🪄",text:"Agita una varita imaginaria y transforma a alguien en algo gracioso."},
+                {emoji:"🍰",text:"Diseña un pastel con 5 pisos, cada piso un sabor diferente."},
+                {emoji:"🐜",text:"Si fueras una hormiga por un día, ¿qué harías?"},
+                {emoji:"🎷",text:"Inventa un instrumento musical con objetos de cocina."},
+                {emoji:"🌋",text:"Describe un volcán que en vez de lava, lanza dulces."},
+                {emoji:"📺",text:"Inventa un programa de TV donde los animales son los conductores."},
+                {emoji:"🦄",text:"Dibuja un unicornio, pero con un trabajo normal, como cajero."},
+                {emoji:"🍔",text:"Crea una hamburguesa de 10 pisos. ¿Qué lleva cada piso?"},
+                {emoji:"🎮",text:"Si pudieras entrar a un videojuego, ¿en cuál entrarías?"},
+                {emoji:"🛏️",text:"Diseña la cama más cómoda del mundo."},
+                {emoji:"🐙",text:"Cuenta 8 cosas que harías si tuvieras 8 brazos."},
+                {emoji:"🎬",text:"Haz un tráiler de película con tu voz en 20 segundos."},
+                {emoji:"🌧️",text:"Si pudieras controlar el clima por un día, ¿qué harías?"},
+                {emoji:"🧁",text:"Inventa un cupcake que te dé superpoderes por 1 hora."},
+                {emoji:"📓",text:"Escribe 3 cosas que quieres aprender este año."},
+                {emoji:"🦋",text:"Si fueras una mariposa, ¿de qué colores serían tus alas?"},
+                {emoji:"🎹",text:"Toca una canción imaginaria en un piano invisible."},
+                {emoji:"🍇",text:"Inventa una uva que sepa a otra fruta."},
+                {emoji:"🏰",text:"Dibuja un castillo que flote en el cielo."},
+                {emoji:"🚀",text:"Dibuja un cohete con la forma de tu comida favorita."},
+                {emoji:"🎧",text:"Escucha tu canción favorita y dibuja lo que sientes."},
+                {emoji:"🐝",text:"Si fueras una abeja, ¿qué flor buscarías primero?"},
+                {emoji:"📱",text:"Inventa una app que te despierte con chistes."},
+                {emoji:"🍭",text:"Diseña un dulce que nunca se acabe."},
+                {emoji:"🌞",text:"Si pudieras hablar con el Sol, ¿qué le preguntarías?"},
+                {emoji:"🎳",text:"Haz bolos con botellas y una pelota de papel."},
+                {emoji:"🧲",text:"Si fueras un imán, ¿qué atraerías?"},
+                {emoji:"🐬",text:"Imita a un delfín por 10 segundos."},
+                {emoji:"🍕",text:"Inventa una pizza que cambie de sabor en cada bocado."},
+                {emoji:"🕹️",text:"Crea un control de videojuegos para manos de pulpo."},
+                {emoji:"🌳",text:"Si fueras un árbol, ¿qué árbol serías y dónde crecerías?"},
+                {emoji:"🎠",text:"Diseña un carrusel donde en vez de caballos, hay dragones."},
+                {emoji:"📦",text:"Si tuvieras una caja mágica que duplica cosas, ¿qué duplicarías?"},
+                {emoji:"🧂",text:"Inventa una sal que le dé sabor a chicle a la comida."},
+                {emoji:"🐥",text:"Habla como pollito por 15 segundos."},
+                {emoji:"🍿",text:"Inventa un sabor de palomitas que sepa a pizza."},
+                {emoji:"🎨",text:"Dibuja tu sueño de anoche, aunque no lo recuerdes bien."},
+                {emoji:"🚁",text:"Si tuvieras un helicóptero de juguete gigante, ¿a dónde volarías?"},
+                {emoji:"🧤",text:"Inventa un guante que te deje dibujar en el aire."},
+                {emoji:"🍩",text:"Si las donas pudieran volar, ¿a dónde irían?"},
+                {emoji:"📚",text:"Inventa un libro que se lee solo cuando tienes sueño."},
+                {emoji:"🦊",text:"Si fueras un zorro, ¿qué travesura harías?"},
+                {emoji:"🎸",text:"Inventa una banda de rock formada solo por animales."},
+                {emoji:"🍦",text:"Diseña un helado que cambie de color con el clima."}
+            ],
+            idea: [
+                {emoji:"🧦",text:"Calcetines con GPS y alarma para cuando uno desaparece en la lavadora."},
+                {emoji:"☕",text:"Taza inteligente que regula la temperatura según tu nivel de sueño."},
+                {emoji:"🪴",text:"Macetas robóticas que persiguen el sol por la casa."},
+                {emoji:"🛌",text:"Almohada con cancelación de ruido y sonidos relajantes."},
+                {emoji:"☂️",text:"Paraguas dron que flota sobre tu cabeza sin sostenerlo."},
+                {emoji:"👟",text:"Zapatillas con pequeñas ruedas retráctiles que se activan al llegar tarde."},
+                {emoji:"🧊",text:"Cubitos de hielo reutilizables con luces LED que cambian de color según el sabor del refresco."},
+                {emoji:"🪥",text:"Cepillo de dientes que proyecta un holograma de un concierto mientras te cepillas 2 minutos."},
+                {emoji:"🎒",text:"Mochila antigravedad que hace que tus libros pesen como una pluma."},
+                {emoji:"🥄",text:"Cuchara con ventilador integrado para enfriar la sopa caliente en 3 segundos."},
+                {emoji:"🕶️",text:"Gafas de sol con limpiaparabrisas diminutos para días de lluvia."},
+                {emoji:"🍕",text:"Cortador de pizza con láser que sella los bordes para que no se caiga el queso."},
+                {emoji:"🚪",text:"Puerta de habitación con escáner de humor que cambia de color según tus ganas de hablar."},
+                {emoji:"✏️",text:"Lápiz que vibra suavemente cuando estás a punto de cometer un error de ortografía."},
+                {emoji:"🛏️",text:"Cama que se tiende sola haciendo origami con las sábanas apenas te levantas."},
+                {emoji:"🎧",text:"Auriculares que traducen los maullidos de tu gato al español en tiempo real."},
+                {emoji:"🍿",text:"Bol de palomitas que lanza cada palomita directamente hacia tu boca al abrirla."},
+                {emoji:"🧥",text:"Chaqueta inflable que se convierte en un sofá cómodo en cualquier lugar."},
+                {emoji:"📱",text:"Funda de celular con patas de araña que camina sola hacia el cargador cuando tiene 5% de batería."},
+                {emoji:"🚿",text:"Ducha con modo karaoke que aplica autotune profesional a tu voz."},
+                {emoji:"🌮",text:"Soporte magnético para tacos que evita que se desarmen al primer mordisco."},
+                {emoji:"🪞",text:"Espejo inteligente que te da cumplidos épicos cada mañana antes de salir."},
+                {emoji:"🪑",text:"Silla gamer que te da un masaje en la espalda cada vez que ganas una partida."},
+                {emoji:"🔑",text:"Llaves que silban cuando gritas '¿Dónde están mis llaves?' en la casa."},
+                {emoji:"🧴",text:"Protector solar en spray que deja un brillo holográfico invisible bajo el sol."},
+                {emoji:"🚲",text:"Bicicleta con burbujero trasero que deja un rastro de burbujas al pedalear."},
+                {emoji:"📓",text:"Cuaderno infinito cuyas hojas se borran con un botón después de escanear tus apuntes."},
+                {emoji:"🧤",text:"Guantes calefactables que te permiten hacer bolas de nieve perfectas en 1 segundo."},
+                {emoji:"🕰️",text:"Reloj despertador con ruedas que huye por todo el cuarto hasta que resuelves un acertijo."},
+                {emoji:"🍩",text:"Dona con núcleo de fuerza centrífuga para que el relleno nunca se salga por detrás."},
+                {emoji:"🧹",text:"Escoba voladora de juguete con aspiradora silenciosa integrada."},
+                {emoji:"👓",text:"Lentes con zoom óptico para leer la pizarra desde la última fila del salón."},
+                {emoji:"🥤",text:"Vaso con pajita en espiral que cambia el sabor del agua según el día de la semana."},
+                {emoji:"🛋️",text:"Sofá con imanes suaves que atrapa el control remoto para que nunca se pierda entre los cojines."},
+                {emoji:"🎨",text:"Pincel digital que absorbe el color de cualquier objeto real al tocarlo."},
+                {emoji:"🐶",text:"Collar para perros con un botón que dice 'Quiero pasear' o 'Tengo hambre'."},
+                {emoji:"🧊",text:"Mini refrigerador portátil del tamaño de una lata para llevar en el bolsillo."},
+                {emoji:"🌙",text:"Lámpara de noche que proyecta constelaciones reales según la fecha de tu cumpleaños."},
+                {emoji:"🥪",text:"Tostadora transparente con impresora láser para dibujar memes en tu pan tostado."},
+                {emoji:"🎮",text:"Control de videojuegos resistente al agua para jugar cómodamente en la piscina."},
+                {emoji:"🧢",text:"Gorra con ventilador solar oculto en la visera para días de mucho calor."},
+                {emoji:"📦",text:"Caja de cartón reforzada con diseño de nave espacial para mascotas exigentes."},
+                {emoji:"🖊️",text:"Bolígrafo con tinta invisible que solo se lee con la linterna de tu teléfono."},
+                {emoji:"🧸",text:"Peluche gigante con calefacción interna para abrazar en noches frías."},
+                {emoji:"🍉",text:"Detector ultrasónico de sandías dulces para elegir siempre la mejor en el supermercado."},
+                {emoji:"🎸",text:"Guitarra de aire real con sensores en los dedos que suena a través de un altavoz Bluetooth."},
+                {emoji:"🧼",text:"Jabón con un juguete coleccionable en el centro para motivar a lavarse las manos."},
+                {emoji:"🪜",text:"Zancos con resortes ajustables para alcanzar los estantes altos de la cocina sin escalera."},
+                {emoji:"📷",text:"Cámara instantánea que imprime stickers resistentes al agua en 5 segundos."},
+                {emoji:"🧣",text:"Bufanda con micrófono integrado para hablar por teléfono sin sacar las manos en invierno."},
+                {emoji:"🍪",text:"Tarro de galletas con reconocimiento facial que solo se abre si sonríes."},
+                {emoji:"🛹",text:"Patineta eléctrica con luces neón que cambian al ritmo de tu música."},
+                {emoji:"🪴",text:"Traductor de plantas que envía notificaciones a tu móvil cuando necesitan agua o luz."},
+                {emoji:"🎭",text:"Máscara LED programable donde puedes dibujar expresiones faciales desde una app."},
+                {emoji:"🧃",text:"Envase de jugo plegable que se aplana solo al terminarlo para ocupar cero espacio."},
+                {emoji:"🖱️",text:"Ratón de computadora con calentador de mano para sesiones nocturnas."},
+                {emoji:"🎈",text:"Globos de helio biodegradables con luces internas para fiestas nocturnas."},
+                {emoji:"📚",text:"Marcapáginas inteligente que recuerda exactamente en qué párrafo dejaste de leer."},
+                {emoji:"🍔",text:"Pinza ergonómica para comer hamburguesas gigantes sin mancharte los dedos."},
+                {emoji:"🛸",text:"Frisbee con giroscopio que siempre regresa a tu mano como un búmeran."},
+                {emoji:"🔋",text:"Batería portátil que se recarga con el movimiento de tus pasos al caminar."},
+                {emoji:"🖍️",text:"Crayón multicolor que cambia de tono según el ángulo en el que lo inclines."},
+                {emoji:"🛌",text:"Saco de dormir con brazos y piernas para caminar por la casa sin salir de él."},
+                {emoji:"🎤",text:"Micrófono cancelador de ruidos externos para grabar podcasts en medio de una tormenta."},
+                {emoji:"🍋",text:"Exprimidor de limones con rociador directo para aderezar ensaladas sin gotear."},
+                {emoji:"🧩",text:"Rompecabezas de 1000 piezas donde todas las piezas cambian de imagen según el ángulo de visión."},
+                {emoji:"👟",text:"Cordones magnéticos que se atan solos con un chasquido de dedos."},
+                {emoji:"🛁",text:"Bañera con altavoces subacuáticos para sentir la música mientras te relajas."},
+                {emoji:"🔦",text:"Linterna de cabeza que sigue la dirección exacta de tus ojos."},
+                {emoji:"🎲",text:"Dado electrónico con pantalla táctil que puede convertirse en un dado de 4, 6, 20 o 100 caras."},
+                {emoji:"🍦",text:"Cono de helado comestible con base antigoteo en forma de anillo."},
+                {emoji:"🧹",text:"Pantuflas con suela de microfibra desmontable para limpiar el piso mientras bailas."},
+                {emoji:"🔭",text:"Telescopio de bolsillo que se acopla a la cámara del celular para fotografiar cráteres lunares."},
+                {emoji:"🎹",text:"Teclado musical enrollable de silicona para componer música en el autobús."},
+                {emoji:"🧲",text:"Pulsera magnética para sostener tornillos, clips o horquillas mientras haces manualidades."},
+                {emoji:"🥤",text:"Botella de agua que brilla suavemente cada hora para recordarte que debes hidratarte."},
+                {emoji:"🛸",text:"Mini dron cámara que te sigue automáticamente mientras andas en bicicleta."},
+                {emoji:"🎨",text:"Lienzo mágico que solo revela la pintura cuando le da la luz solar directa."},
+                {emoji:"🛎️",text:"Timbre de puerta personalizable que reproduce efectos de sonido de videojuegos retro."},
+                {emoji:"🚀",text:"Almohada de viaje con capucha incorporada y soporte cervical inflable."}
+            ],
+            dato: [
+                {emoji:"🐙",text:"Los pulpos tienen tres corazones y sangre azul por el cobre."},
+                {emoji:"🍯",text:"La miel nunca se echa a perder; hay tarros comestibles de 3,000 años."},
+                {emoji:"🪐",text:"En Saturno y Júpiter llueven diamantes por la presión."},
+                {emoji:"🦈",text:"Los tiburones existieron 50 millones de años antes que los árboles."},
+                {emoji:"🍌",text:"Botánicamente, los plátanos son bayas y las fresas no."},
+                {emoji:"🌌",text:"Hay más estrellas en el universo observable que granos de arena en todas las playas de la Tierra."},
+                {emoji:"🦦",text:"Las nutrias marinas se toman de las manos mientras duermen para no separarse con la corriente."},
+                {emoji:"☀️",text:"La luz del Sol tarda aproximadamente 8 minutos y 20 segundos en llegar a la Tierra."},
+                {emoji:"🦒",text:"Las jirafas tienen la misma cantidad de vértebras en el cuello que los humanos: siete."},
+                {emoji:"🌋",text:"El Monte Olimpo en Marte es el volcán más grande del sistema solar, casi tres veces más alto que el Everest."},
+                {emoji:"🐝",text:"Las abejas pueden reconocer rostros humanos de manera similar a como lo hacemos nosotros."},
+                {emoji:"💎",text:"Un día en Venus dura más que un año en Venus debido a su rotación extremadamente lenta."},
+                {emoji:"🐬",text:"Los delfines tienen 'nombres' únicos: silbidos específicos con los que se llaman entre sí."},
+                {emoji:"🧬",text:"Los humanos comparten alrededor del 60% de su ADN con los plátanos."},
+                {emoji:"🐧",text:"Los pingüinos proponen matrimonio regalando la piedra más lisa y perfecta que encuentran."},
+                {emoji:"🌊",text:"Más del 80% de los océanos de la Tierra aún no han sido explorados ni mapeados."},
+                {emoji:"🐨",text:"Las huellas dactilares de los koalas son tan similares a las humanas que pueden confundirse en un microscopio."},
+                {emoji:"⚡",text:"Un solo rayo puede calentar el aire a su alrededor a una temperatura cinco veces mayor que la superficie del Sol."},
+                {emoji:"🦩",text:"Los flamencos nacen de color gris; se vuelven rosados gracias a los pigmentos de los camarones y algas que comen."},
+                {emoji:"🧠",text:"El cerebro humano genera suficiente electricidad como para encender una bombilla LED pequeña."},
+                {emoji:"🐌",text:"Un caracol puede dormir de forma continua hasta por tres años si el clima no es favorable."},
+                {emoji:"🌍",text:"La Tierra no es una esfera perfecta; está ligeramente achatada en los polos por su rotación."},
+                {emoji:"🦋",text:"Las mariposas saborean su comida con sensores ubicados en sus patas."},
+                {emoji:"🛰️",text:"La Estación Espacial Internacional orbita la Tierra a unos 28,000 km/h, viendo 16 amaneceres al día."},
+                {emoji:"🦘",text:"Los canguros no pueden caminar hacia atrás debido a la forma de sus patas y su cola musculosa."},
+                {emoji:"❄️",text:"Cada copo de nieve tiene una estructura cristalina única y casi siempre posee seis lados."},
+                {emoji:"🦛",text:"El sudor de los hipopótamos es de color rojizo y actúa como protector solar y antibiótico natural."},
+                {emoji:"🌳",text:"Los árboles se comunican y comparten nutrientes bajo tierra a través de una red de hongos llamada 'Wood Wide Web'."},
+                {emoji:"🐈",text:"Los gatos no pueden percibir el sabor dulce debido a una mutación genética en sus papilas gustativas."},
+                {emoji:"🌕",text:"Las huellas de los astronautas en la Luna durarán millones de años porque allí no hay viento ni lluvia."},
+                {emoji:"🦉",text:"Los búhos no tienen globos oculares, sino tubos oculares fijos; por eso giran tanto la cabeza."},
+                {emoji:"💧",text:"El agua caliente puede congelarse más rápido que el agua fría en ciertas condiciones, fenómeno llamado efecto Mpemba."},
+                {emoji:"🐊",text:"Los cocodrilos no pueden sacar la lengua porque está sujeta al fondo de su boca por una membrana."},
+                {emoji:"🔭",text:"Si pudieras doblar una hoja de papel 42 veces por la mitad, su grosor llegaría hasta la Luna."},
+                {emoji:"🐘",text:"Los elefantes son los únicos mamíferos terrestres que no pueden saltar."},
+                {emoji:"🧲",text:"El núcleo de la Tierra es tan caliente como la superficie del Sol, rondando los 5,500 °C."},
+                {emoji:"🦎",text:"Los camaleones cambian de color principalmente para regular su temperatura y comunicar su estado de ánimo."},
+                {emoji:"🎵",text:"El sonido viaja aproximadamente cuatro veces más rápido en el agua que en el aire."},
+                {emoji:"🦥",text:"Los perezosos son tan lentos que a veces crecen algas verdes en su pelaje, ayudándolos a camuflarse."},
+                {emoji:"☄️",text:"Cada día caen sobre la Tierra alrededor de 100 toneladas de polvo cósmico y micrometeoritos."},
+                {emoji:"🐸",text:"Algunas ranas pueden congelarse casi por completo en invierno y volver a la vida en primavera."},
+                {emoji:"👃",text:"La nariz humana puede distinguir más de un billón de aromas diferentes."},
+                {emoji:"🐋",text:"El corazón de una ballena azul es tan grande como un automóvil pequeño y sus latidos se oyen a 3 km."},
+                {emoji:"⏳",text:"En el planeta Urano, cada estación del año dura aproximadamente 21 años terrestres."},
+                {emoji:"🐜",text:"Las hormigas nunca duermen como nosotros; toman cientos de microsiestas de un minuto al día."},
+                {emoji:"🌈",text:"Desde un avión, un arcoíris se puede ver como un círculo completo en lugar de un arco."},
+                {emoji:"🦔",text:"Los erizos tienen entre 5,000 y 7,000 púas, que en realidad son pelos huecos endurecidos con queratina."},
+                {emoji:"🦴",text:"Los bebés nacen con unos 300 huesos, pero al crecer algunos se fusionan quedando 206 en la adultez."},
+                {emoji:"🌌",text:"La Vía Láctea y la galaxia de Andrómeda se acercan entre sí y chocarán dentro de unos 4,500 millones de años."},
+                {emoji:"🐙",text:"Si un pulpo pierde un tentáculo, puede regenerarlo por completo sin dejar cicatriz."},
+                {emoji:"🍅",text:"En el espacio, los astronautas crecen hasta 5 centímetros porque la columna se estira sin gravedad."},
+                {emoji:"🐿️",text:"Las ardillas plantan miles de árboles cada año simplemente porque olvidan dónde enterraron sus bellotas."},
+                {emoji:"💨",text:"En Neptuno se registran los vientos más rápidos del sistema solar, superando los 2,100 km/h."},
+                {emoji:"🫀",text:"Tu corazón late unas 100,000 veces al día, bombeando unos 7,500 litros de sangre."},
+                {emoji:"🦆",text:"Los patos pueden dormir con un ojo abierto y la mitad de su cerebro despierta para vigilar depredadores."},
+                {emoji:"🌋",text:"La palabra 'volcán' proviene de Vulcano, el dios romano del fuego y la metalurgia."},
+                {emoji:"🕷️",text:"La seda de araña es cinco veces más resistente que un hilo de acero del mismo grosor."},
+                {emoji:"🍉",text:"Las sandías están compuestas en un 92% por agua, lo que las hace ideales para hidratarse."},
+                {emoji:"🛰️",text:"El objeto fabricado por humanos más lejano es la sonda Voyager 1, lanzada en 1977."},
+                {emoji:"🐕",text:"La nariz de cada perro tiene un patrón único de surcos, equivalente a una huella dactilar humana."},
+                {emoji:"🧊",text:"El hielo flota en el agua porque al congelarse se expande y se vuelve un 9% menos denso."},
+                {emoji:"🦜",text:"Los loros no tienen cuerdas vocales; imitan sonidos controlando los músculos de su garganta."},
+                {emoji:"🌟",text:"Cuando miras las estrellas en la noche, estás viendo cómo eran hace cientos o miles de años."},
+                {emoji:"🐢",text:"Las tortugas marinas usan el campo magnético de la Tierra como un GPS natural para navegar."},
+                {emoji:"👁️",text:"El ojo humano puede distinguir cerca de 10 millones de tonos de colores distintos."},
+                {emoji:"🪐",text:"Saturno es tan poco denso que si existiera una bañera gigante con agua, flotaría en ella."},
+                {emoji:"🦇",text:"Los murciélagos son los únicos mamíferos capaces de volar de forma sostenida."},
+                {emoji:"🍫",text:"El árbol del cacao puede vivir hasta 200 años, pero solo produce granos buenos durante 25."},
+                {emoji:"⚡",text:"El vidrio no es un sólido cristalino tradicional, sino un sólido amorfo con estructura desordenada."},
+                {emoji:"🐠",text:"El pez payaso nace macho y puede cambiar de sexo si la hembra dominante del grupo desaparece."},
+                {emoji:"🏔️",text:"El Monte Everest crece unos 4 milímetros cada año debido al movimiento de las placas tectónicas."},
+                {emoji:"🦘",text:"Un wombat es el único animal conocido que produce excremento en forma de cubos."},
+                {emoji:"🎶",text:"Escuchar música que te gusta libera dopamina en el cerebro, el mismo neurotransmisor asociado al placer."},
+                {emoji:"🌞",text:"El Sol representa el 99.86% de toda la masa total de nuestro sistema solar."},
+                {emoji:"🦀",text:"Los cangrejos tienen dientes en el estómago para triturar los alimentos que tragan."},
+                {emoji:"📱",text:"Tu smartphone actual tiene millones de veces más potencia de cálculo que las computadoras del Apolo 11."},
+                {emoji:"🦢",text:"Los cisnes tienen más de 25,000 plumas en todo su cuerpo."},
+                {emoji:"🌪️",text:"La Gran Mancha Roja de Júpiter es una tormenta gigante más grande que todo el planeta Tierra."},
+                {emoji:"🧬",text:"Si desenrollaras todo el ADN de tus células, llegaría desde la Tierra hasta Plutón y de regreso."},
+                {emoji:"🐝",text:"Para producir medio kilo de miel, las abejas deben visitar alrededor de dos millones de flores."},
+                {emoji:"🧊",text:"La Antártida es técnicamente el desierto más grande del mundo debido a sus escasas precipitaciones."},
+                {emoji:"🦓",text:"Las rayas de cada cebra son únicas, como un código de barras natural, y ayudan a confundir a los insectos."},
+                {emoji:"🚀",text:"En el vacío del espacio no hay sonido porque no hay aire ni moléculas que transporten las ondas."},
+                {emoji:"🍄",text:"El organismo vivo más grande de la Tierra es un hongo subterráneo en Oregón que abarca casi 9 km²."},
+                {emoji:"🦩",text:"Los flamencos solo pueden comer cuando tienen la cabeza boca abajo."},
+                {emoji:"💎",text:"El grafito de un lápiz y un diamante están hechos exactamente del mismo elemento: carbono puro."},
+                {emoji:"🌌",text:"El centro de la Vía Láctea huele y sabe parecido a las frambuesas debido a una molécula llamada formiato de etilo."},
+                {emoji:"🐙",text:"Los calamares gigantes tienen los ojos más grandes del reino animal, del tamaño de un balón de baloncesto."},
+                {emoji:"🥕",text:"Las zanahorias originales eran moradas y amarillas; las naranjas se popularizaron en el siglo XVII."},
+                {emoji:"⏳",text:"La gravedad afecta al tiempo: un reloj en la cima de una montaña avanza un poquito más rápido que uno en la playa."},
+                {emoji:"🐬",text:"Las orcas no son ballenas, sino la especie más grande de la familia de los delfines."},
+                {emoji:"🌺",text:"El girasol joven sigue el movimiento del Sol de este a oeste durante el día, fenómeno llamado heliotropismo."},
+                {emoji:"🧠",text:"El cerebro humano no siente dolor directamente porque carece de receptores del dolor propios."},
+                {emoji:"☄️",text:"El cometa Halley pasa cerca de la Tierra cada 75-76 años; su próxima visita será en 2061."},
+                {emoji:"🦒",text:"La lengua de una jirafa mide unos 50 centímetros y es de color azul oscuro para evitar quemaduras solares."},
+                {emoji:"🌊",text:"La Fosa de las Marianas es tan profunda que si pusieras el Everest en su fondo, aún quedarían 2 km de agua encima."},
+                {emoji:"🐞",text:"Las mariquitas sangran por las articulaciones de sus patas como mecanismo de defensa cuando se asustan."},
+                {emoji:"🌌",text:"Los agujeros negros no 'absorben' todo como aspiradoras; solo atrapan lo que cruza su horizonte de sucesos."},
+                {emoji:"🍎",text:"Las manzanas flotan en el agua porque un 25% de su volumen interno está compuesto por aire."},
+                {emoji:"🦎",text:"Los ajolotes mexicanos pueden regenerar extremidades, cola, e incluso partes de su corazón y cerebro."}
+            ],
+            arte: [
+                {emoji:"🎨",text:"Dibuja un paisaje alienígena usando únicamente 3 colores complementarios."},
+                {emoji:"✏️",text:"Haz un retrato de una mascota usando exclusivamente líneas rectas y ángulos."},
+                {emoji:"🖌️",text:"Pinta o dibuja una emoción (como la nostalgia o la euforia) como si fuera una criatura."},
+                {emoji:" origami",text:"Crea una figura de origami usando un trozo de papel reciclado de revista o boleto."},
+                {emoji:"🏺",text:"Diseña un jarrón griego antiguo que cuente una historia moderna sobre videojuegos."},
+                {emoji:"🖼️",text:"Reinterpreta 'La noche estrellada' de Van Gogh pero ambientada en el fondo del océano."},
+                {emoji:"✒️",text:"Dibuja tu mano izquierda usando solo puntos (técnica de puntillismo) durante 3 minutos."},
+                {emoji:"🎭",text:"Diseña una máscara teatral que combine elementos de la naturaleza y tecnología."},
+                {emoji:"🌈",text:"Crea un degradado perfecto de 5 tonos usando solo lápices de colores o marcadores."},
+                {emoji:"🏛️",text:"Dibuja un edificio imposible inspirado en las escaleras infinitas de M.C. Escher."},
+                {emoji:"🐉",text:"Diseña el escudo heráldico de tu familia con 3 símbolos que te representen."},
+                {emoji:"🖍️",text:"Haz un dibujo con los ojos completamente cerrados y luego coloréalo con estilo pop-art."},
+                {emoji:"📸",text:"Crea un collage visual recortando letras y formas de folletos viejos."},
+                {emoji:"🌿",text:"Dibuja una planta carnívora elegante vestida con ropa de gala."},
+                {emoji:"👁️",text:"Dibuja un ojo humano donde el iris sea una galaxia en espiral."},
+                {emoji:"🎸",text:"Diseña la portada del álbum debut de una banda ficticia de rock espacial."},
+                {emoji:"🦋",text:"Dibuja una mariposa cuyas alas tengan el patrón de un vitral gótico."},
+                {emoji:"🏙️",text:"Boceta una ciudad futurista construida dentro de un árbol gigante."},
+                {emoji:"🕯️",text:"Dibuja un bodegón con 3 objetos de tu mesa iluminados por una sola fuente de luz."},
+                {emoji:"🦊",text:"Ilustra un zorro hecho completamente de llamas de fuego azul y violeta."},
+                {emoji:"📐",text:"Crea un mandala simétrico usando solo regla y compás (o tapas redondas)."},
+                {emoji:"🌊",text:"Dibuja una ola gigante inspirada en el estilo japonés de Hokusai, pero con gatos surfeando."},
+                {emoji:"🤖",text:"Diseña un robot antiguo oxidado cubierto de musgo y flores silvestres."},
+                {emoji:"🍄",text:"Ilustra una aldea diminuta de hadas construida dentro de hongos bioluminiscentes."},
+                {emoji:"⏳",text:"Dibuja un reloj derritiéndose al estilo surrealista de Salvador Dalí sobre tu objeto favorito."},
+                {emoji:"🦚",text:"Dibuja un pavo real cuyas plumas sean ojos cósmicos y planetas."},
+                {emoji:"📚",text:"Diseña el ex-libris (sello personal) que pondrías en todos tus libros favoritos."},
+                {emoji:"🐺",text:"Crea una ilustración usando solo tinta negra y espacio negativo (siluetas)."},
+                {emoji:"🎪",text:"Diseña el cartel vintage de un circo intergaláctico."},
+                {emoji:"🍉",text:"Dibuja una fruta cortada por la mitad, pero por dentro tiene un universo o una ciudad."},
+                {emoji:"🦉",text:"Ilustra un búho mecánico hecho de engranajes de relojería (estilo Steampunk)."},
+                {emoji:"🌌",text:"Pinta o dibuja una silueta humana llena de constelaciones y nebulosas."},
+                {emoji:"🏯",text:"Dibuja un templo flotante suspendido por globos aerostáticos."},
+                {emoji:"🐙",text:"Ilustra un pulpo tocando 4 instrumentos musicales distintos al mismo tiempo."},
+                {emoji:"🎨",text:"Crea una paleta de colores inspirada en tu comida favorita y pinta un patrón con ella."},
+                {emoji:"🦄",text:"Rediseña una criatura mitológica clásica como si fuera un espíritu del bosque de Studio Ghibli."},
+                {emoji:"🪞",text:"Dibuja un espejo antiguo que refleje un mundo completamente distinto al tuyo."},
+                {emoji:"🚂",text:"Ilustra un tren de vapor viajando sobre las nubes al atardecer."},
+                {emoji:"🌵",text:"Dibuja una familia de cactus con diferentes personalidades y sombreros."},
+                {emoji:"🎭",text:"Crea un personaje de cómic en 4 viñetas sin usar ningún diálogo escrito."},
+                {emoji:"🐉",text:"Dibuja un dragón chino enroscado alrededor de una taza de café o té."},
+                {emoji:"🌙",text:"Ilustra a la Luna pescando estrellas desde un bote en el cielo nocturno."},
+                {emoji:"👟",text:"Diseña unas zapatillas edición limitada inspiradas en tu obra de arte favorita."},
+                {emoji:"🦋",text:"Haz un dibujo continuo (una sola línea sin levantar el lápiz) de un animal."},
+                {emoji:"🏰",text:"Dibuja un castillo construido con libros apilados y lápices como torres."},
+                {emoji:"🐠",text:"Ilustra un pez koi nadando en el espacio exterior dejando una estela de polvo de estrellas."},
+                {emoji:"🎻",text:"Dibuja un violín de cristal del que salen notas musicales hechas de flores."},
+                {emoji:"🌋",text:"Pinta o dibuja un volcán en erupción usando solo tonos fríos (azules, violetas y verdes)."},
+                {emoji:"🧙",text:"Diseña el interior del taller de un alquimista lleno de frascos brillantes."},
+                {emoji:"🦚",text:"Crea un patrón repetitivo (tipo papel tapiz) con tus 3 objetos favoritos."},
+                {emoji:"🐋",text:"Ilustra una ballena voladora llevando un faro encendido sobre su lomo."},
+                {emoji:"🗿",text:"Dibuja una estatua clásica griega usando gafas de sol neón y auriculares."},
+                {emoji:"🍂",text:"Dibuja una hoja de otoño con nervaduras que parezcan el mapa de una ciudad."},
+                {emoji:"🚀",text:"Diseña un parche bordado para una misión espacial ficticia a Europa (luna de Júpiter)."},
+                {emoji:"🐈",text:"Ilustra un gato negro cuyos ojos reflejen un bosque encantado."},
+                {emoji:"🎨",text:"Haz un boceto rápido de 2 minutos de la vista desde tu ventana."},
+                {emoji:"🌀",text:"Crea una ilusión óptica de profundidad usando solo líneas paralelas curvadas."},
+                {emoji:"🦊",text:"Dibuja un animal usando únicamente triángulos (estilo Low Poly)."},
+                {emoji:"🌺",text:"Ilustra una flor exótica inventada con pétalos translúcidos como el cristal."},
+                {emoji:"🕰️",text:"Diseña un reloj de bolsillo que marque las estaciones del año en vez de las horas."},
+                {emoji:"🐢",text:"Dibuja una tortuga gigante que lleva una isla tropical completa en su caparazón."},
+                {emoji:"🎤",text:"Crea el logotipo tipográfico (lettering) de tu propio nombre con estilo graffiti o caligrafía."},
+                {emoji:"🌠",text:"Ilustra una lluvia de meteoritos vista desde el interior de una tienda de campaña."},
+                {emoji:"🦌",text:"Dibuja un ciervo majestuoso con astas hechas de ramas de cerezo en flor."},
+                {emoji:"🧩",text:"Dibuja un autorretrato fragmentado como si fuera un rompecabezas flotando."},
+                {emoji:"🕯️",text:"Ilustra una vela cuya llama tenga la forma de un bailarín o un fénix."},
+                {emoji:"🌊",text:"Crea un dibujo donde el mar se transforme gradualmente en un cielo lleno de pájaros."},
+                {emoji:"🎲",text:"Dibuja un dado de 20 caras donde cada cara visible tenga un paisaje diferente."},
+                {emoji:"🦢",text:"Ilustra un cisne hecho de origami flotando en un estanque realista."},
+                {emoji:"🛸",text:"Dibuja una abducción ovni, pero en vez de vacas se llevan conos de helado."},
+                {emoji:"🌳",text:"Dibuja las raíces de un árbol formando el rostro de un anciano sabio."},
+                {emoji:"🎭",text:"Diseña el vestuario completo para un personaje de teatro de sombras."},
+                {emoji:"🍓",text:"Haz un estudio realista de una fruta con gotas de agua sobre su superficie."},
+                {emoji:"🧭",text:"Diseña una brújula mágica que en lugar del norte apunte hacia la aventura."},
+                {emoji:"🐺",text:"Ilustra un lobo aullando formado por humo y constelaciones."},
+                {emoji:"🏛️",text:"Dibuja ruinas antiguas cubiertas de enredaderas en medio de una selva."},
+                {emoji:"🎈",text:"Ilustra una casa pequeña elevada por cientos de globos de colores."},
+                {emoji:"🦋",text:"Dibuja un frasco de cristal lleno de luciérnagas y estrellas capturadas."},
+                {emoji:"🎸",text:"Diseña una guitarra eléctrica con forma de rayo o criatura marina."},
+                {emoji:"🌌",text:"Crea una tarjeta postal artística de un planeta que no existe."},
+                {emoji:"🐇",text:"Ilustra el Conejo Blanco de Alicia en el País de las Maravillas con estilo cyberpunk."},
+                {emoji:"🏔️",text:"Dibuja una cordillera de montañas usando solo líneas horizontales de distintos grosores."},
+                {emoji:"🦚",text:"Crea una criatura híbrida mezclando 3 animales distintos (ej. búho + gato + dragón)."},
+                {emoji:"🍋",text:"Dibuja un limón exprimiendo galaxias en un vaso de cristal."},
+                {emoji:"🗝️",text:"Diseña 3 llaves antiguas ornamentadas; cada una abre un reino diferente."},
+                {emoji:"🎨",text:"Pinta o colorea un dibujo usando solo sombras y luces sin dibujar contornos negros."},
+                {emoji:"🦉",text:"Ilustra un guardián del bosque hecho de corteza de árbol y hojas secas."},
+                {emoji:"🚂",text:"Dibuja un metro subterráneo lleno de criaturas fantásticas viajando al trabajo."},
+                {emoji:"🌸",text:"Crea un abanico japonés tradicional decorado con un paisaje nocturno."},
+                {emoji:"🦖",text:"Dibuja un T-Rex tomando el té con elegancia en un jardín inglés."},
+                {emoji:"🔮",text:"Ilustra una bola de cristal que muestra un futuro utópico lleno de naturaleza."},
+                {emoji:"🎪",text:"Dibuja un malabarista haciendo malabares con planetas y soles."},
+                {emoji:"🧜",text:"Diseña un arrecife de coral bioluminiscente con arquitectura submarina."},
+                {emoji:"📖",text:"Dibuja un libro abierto del cual salen físicamente los personajes y paisajes de la historia."},
+                {emoji:"✨",text:"Crea un sello o monograma minimalista con tus iniciales."}
+            ]
+        };
+
+        // ==========================================
+        // 2. ESTADO DE LA APLICACIÓN Y REFERENCIAS DOM
+        // ==========================================
+        let currentCategory = 'todo';
+        let invocationCount = 0;
+        let currentColor = '#d946ef';
+        let soundEnabled = true;
+        let synth = null;
+
+        // Sets para rastrear elementos ya vistos y evitar repeticiones
+        const seenItems = {
+            reto: new Set(),
+            idea: new Set(),
+            dato: new Set(),
+            arte: new Set()
+        };
+
+        // Guardar progreso en el teléfono
+        const STORE_KEY = 'oraculo-del-caos-v1';
+        let currentTheme = 'cosmic';
+        function saveState() {
+            try {
+                const seen = {};
+                Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme }));
+            } catch (e) {}
+        }
+        function loadState() {
+            try {
+                const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+                if (!d) return;
+                Object.keys(seenItems).forEach(c => (d.seen?.[c] || []).forEach(t => seenItems[c].add(t)));
+                invocationCount = d.invocationCount || 0;
+                soundEnabled = d.soundEnabled !== false;
+                currentTheme = d.currentTheme || 'cosmic';
+            } catch (e) {}
+        }
+        loadState();
+
+        // Temas de interfaz disponibles
+        const uiThemes = {
+            cosmic: {
+                name: 'Cósmico',
+                bg: '#020617',
+                card: 'rgba(15, 23, 42, 0.65)',
+                from: '#c026d3',
+                to: '#4f46e5',
+                text: '#f0abfc',
+                dot: '#e879f9'
+            },
+            emerald: {
+                name: 'Esmeralda',
+                bg: '#022c22',
+                card: 'rgba(6, 78, 59, 0.55)',
+                from: '#10b981',
+                to: '#0d9488',
+                text: '#6ee7b7',
+                dot: '#34d399'
+            },
+            ocean: {
+                name: 'Océano',
+                bg: '#082f49',
+                card: 'rgba(12, 74, 110, 0.55)',
+                from: '#06b6d4',
+                to: '#2563eb',
+                text: '#67e8f9',
+                dot: '#22d3ee'
+            },
+            solar: {
+                name: 'Solar',
+                bg: '#271505',
+                card: 'rgba(69, 26, 3, 0.60)',
+                from: '#f59e0b',
+                to: '#ea580c',
+                text: '#fcd34d',
+                dot: '#fbbf24'
+            },
+            crimson: {
+                name: 'Carmesí',
+                bg: '#2a0813',
+                card: 'rgba(76, 5, 25, 0.60)',
+                from: '#f43f5e',
+                to: '#9333ea',
+                text: '#fda4af',
+                dot: '#fb7185'
+            }
+        };
+
+        // Elementos del DOM
+        const generateBtn = document.getElementById('generateBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const resultBox = document.getElementById('resultBox');
+        const resultEmoji = document.getElementById('resultEmoji');
+        const resultCategory = document.getElementById('resultCategory');
+        const resultText = document.getElementById('resultText');
+        const colorPalette = document.getElementById('colorPalette');
+        const colorSwatch = document.getElementById('colorSwatch');
+        const colorHex = document.getElementById('colorHex');
+        const statusDot = document.getElementById('statusDot');
+        const counterEl = document.getElementById('counter');
+        const remainingEl = document.getElementById('remaining');
+        const catButtons = document.querySelectorAll('.cat-btn');
+        const themeButtons = document.querySelectorAll('.theme-btn');
+        const toast = document.getElementById('toast');
+
+        // ==========================================
+        // 3. AUDIO Y UTILIDADES
+        // ==========================================
+        
+        /**
+         * Cambia la paleta de colores de toda la interfaz
+         */
+        function applyInterfaceTheme(themeKey, silent) {
+            const t = uiThemes[themeKey];
+            if (!t) return;
+            currentTheme = themeKey;
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', t.bg);
+            const root = document.documentElement;
+            root.style.setProperty('--bg-main', t.bg);
+            root.style.setProperty('--card-bg', t.card);
+            root.style.setProperty('--accent-from', t.from);
+            root.style.setProperty('--accent-to', t.to);
+            root.style.setProperty('--accent-text', t.text);
+            root.style.setProperty('--accent-dot', t.dot);
+            
+            statusDot.style.backgroundColor = t.dot;
+            updateParticleColor(t.dot);
+
+            themeButtons.forEach(btn => {
+                if (btn.dataset.theme === themeKey) {
+                    btn.classList.add('ring-2', 'ring-white', 'scale-110');
+                    btn.classList.remove('opacity-70');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-white', 'scale-110');
+                    btn.classList.add('opacity-70');
+                }
+            });
+            if (!silent) { showToast(`Tema ${t.name} aplicado`); saveState(); }
+        }
+
+        /**
+         * Genera un acorde mágico aleatorio usando Tone.js
+         */
+        async function playMagicSound() {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.02, decay: 0.3, sustain: 0.1, release: 0.8 }
+                    }).toDestination();
+                    synth.volume.value = -12;
+                }
+                const notes = ["C5", "E5", "G5", "B5", "D6"];
+                const n1 = notes[Math.floor(Math.random() * notes.length)];
+                const n2 = notes[Math.floor(Math.random() * notes.length)];
+                synth.triggerAttackRelease([n1, n2], "16n");
+            } catch (e) {
+                console.warn("Audio bloqueado o no disponible:", e);
+            }
+        }
+
+        /**
+         * Copia texto al portapapeles de forma compatible con iframes
+         */
+        function copyToClipboard(text, msg) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => legacyCopy(text, msg));
+                return;
+            }
+            legacyCopy(text, msg);
+        }
+        function legacyCopy(text, msg) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            try {
+                if (document.execCommand('copy')) {
+                    showToast(msg);
+                }
+            } catch (e) {
+                showToast("Error al copiar.");
+            }
+            document.body.removeChild(ta);
+        }
+
+        /**
+         * Genera un color vibrante en formato HEX a partir de HSL
+         */
+        function generateVibrantColor() {
+            const hue = Math.floor(Math.random() * 360);
+            const sat = 75 + Math.floor(Math.random() * 20);
+            const li = 58 + Math.floor(Math.random() * 12);
+            
+            const l = li / 100;
+            const a = sat * Math.min(l, 1 - l) / 100;
+            const f = n => {
+                const k = (n + hue / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            clearTimeout(toastTimeout);
+            toast.textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 2200);
+        }
+
+        function getCategoryLabel(key) {
+            const labels = {
+                reto: "⚡ Reto Exprés",
+                idea: "💡 Invento Absurdo",
+                dato: "🧠 Dato Cósmico",
+                arte: "🎨 Arte y Creación"
+            };
+            return labels[key] || "🎲 Sorpresa";
+        }
+
+        /**
+         * Actualiza el contador de elementos restantes sin repetir
+         */
+        function updateRemaining() {
+            if (currentCategory === 'todo') {
+                const total = Object.values(database).reduce((acc, arr) => acc + arr.length, 0);
+                const seen = Object.values(seenItems).reduce((acc, set) => acc + set.size, 0);
+                remainingEl.textContent = `${total - seen} en total`;
+            } else {
+                const rem = database[currentCategory].length - seenItems[currentCategory].size;
+                remainingEl.textContent = `${rem}`;
+            }
+        }
+
+        // ==========================================
+        // 4. LÓGICA PRINCIPAL DE INVOCACIÓN
+        // ==========================================
+        function invokeChaos() {
+            try {
+                playMagicSound();
+                let targetCategory = currentCategory;
+
+                // Si está en modo "Todo", elegir una categoría que aún tenga elementos sin ver
+                if (currentCategory === 'todo') {
+                    const availableCats = Object.keys(database).filter(
+                        c => seenItems[c].size < database[c].length
+                    );
+                    
+                    if (availableCats.length === 0) {
+                        // Se agotaron todas las categorías: reiniciar historial
+                        Object.keys(seenItems).forEach(c => seenItems[c].clear());
+                        showToast("🔄 ¡Descubriste todo! Reiniciando el universo...");
+                        const allCats = Object.keys(database);
+                        targetCategory = allCats[Math.floor(Math.random() * allCats.length)];
+                    } else {
+                        targetCategory = availableCats[Math.floor(Math.random() * availableCats.length)];
+                    }
+                }
+
+                const pool = database[targetCategory];
+                const seen = seenItems[targetCategory];
+                let unseen = pool.filter(item => !seen.has(item.text));
+
+                // Si se agotó la categoría individual seleccionada, reiniciarla
+                if (unseen.length === 0) {
+                    seen.clear();
+                    showToast(`🔄 Categoría completada. Reiniciando...`);
+                    unseen = pool.filter(item => item.text !== resultText.textContent);
+                    if (unseen.length === 0) unseen = pool;
+                }
+
+                // Seleccionar ítem aleatorio de los no vistos
+                const selectedItem = unseen[Math.floor(Math.random() * unseen.length)];
+                seen.add(selectedItem.text);
+
+                // Generar color y reiniciar animación
+                currentColor = generateVibrantColor();
+                resultBox.classList.remove('pop-in');
+                void resultBox.offsetWidth; // Forzar reflow para reiniciar animación CSS
+                resultBox.classList.add('pop-in');
+
+                // Actualizar interfaz
+                resultEmoji.textContent = selectedItem.emoji;
+                resultCategory.textContent = getCategoryLabel(targetCategory);
+                resultCategory.style.color = currentColor;
+                statusDot.style.backgroundColor = currentColor;
+                resultText.textContent = selectedItem.text;
+
+                // Mostrar paleta cromática
+                colorPalette.classList.remove('hidden');
+                colorSwatch.style.backgroundColor = currentColor;
+                colorHex.textContent = currentColor;
+
+                // Impulsar partículas con el nuevo color
+                updateParticleColor(currentColor);
+
+                // Actualizar contadores
+                invocationCount++;
+                counterEl.textContent = invocationCount;
+                updateRemaining();
+                saveState();
+
+            } catch (error) {
+                console.error(error);
+                resultText.textContent = "Hubo una fluctuación cuántica. Intenta de nuevo.";
+            }
+        }
+
+        // ==========================================
+        // 5. EVENTOS DE INTERFAZ Y TECLADO
+        // ==========================================
+        themeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyInterfaceTheme(btn.dataset.theme);
+            });
+        });
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
+            showToast(soundEnabled ? "Sonido activado" : "Sonido silenciado");
+            saveState();
+        });
+
+        catButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                catButtons.forEach(b => {
+                    b.classList.remove('bg-white', 'text-slate-950');
+                    b.classList.add('bg-white/10');
+                });
+                btn.classList.remove('bg-white/10');
+                btn.classList.add('bg-white', 'text-slate-950');
+                currentCategory = btn.dataset.cat;
+                updateRemaining();
+            });
+        });
+
+        generateBtn.addEventListener('click', invokeChaos);
+
+        // Atajo con la barra espaciadora
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') {
+                e.preventDefault();
+                invokeChaos();
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const formattedText = `${resultEmoji.textContent} [${resultCategory.textContent}]: ${resultText.textContent} (Vibra: ${currentColor})`;
+            copyToClipboard(formattedText, "¡Reto copiado al portapapeles!");
+        });
+
+        colorHex.addEventListener('click', () => {
+            copyToClipboard(currentColor, `Color ${currentColor} copiado`);
+        });
+
+        // ==========================================
+        // 6. SISTEMA DE PARTÍCULAS EN CANVAS
+        // ==========================================
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let particleColor = '#d946ef';
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 0.7;
+                this.speedY = (Math.random() - 0.5) * 0.7;
+                this.alpha = Math.random() * 0.5 + 0.15;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // Fricción suave tras impulsos
+                this.speedX *= 0.992;
+                this.speedY *= 0.992;
+                
+                // Mantener movimiento mínimo constante
+                if (Math.abs(this.speedX) < 0.2) this.speedX += (Math.random() - 0.5) * 0.05;
+                if (Math.abs(this.speedY) < 0.2) this.speedY += (Math.random() - 0.5) * 0.05;
+
+                // Rebotar en los bordes de la pantalla
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = particleColor;
+                ctx.globalAlpha = this.alpha;
+                ctx.fill();
+            }
+        }
+
+        // Inicializar 65 partículas
+        for (let i = 0; i < 65; i++) {
+            particles.push(new Particle());
+        }
+
+        function updateParticleColor(newColor) {
+            particleColor = newColor;
+            // Dar un impulso energético a todas las partículas al invocar
+            particles.forEach(p => {
+                p.speedX = (Math.random() - 0.5) * 4;
+                p.speedY = (Math.random() - 0.5) * 4;
+            });
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        // Iniciar aplicación al cargar la ventana
+        window.onload = function() {
+            // Contadores de cada categoría según la base de datos real
+            catButtons.forEach(btn => {
+                const c = btn.dataset.cat;
+                const n = c === 'todo'
+                    ? Object.values(database).reduce((a, arr) => a + arr.length, 0)
+                    : database[c].length;
+                btn.textContent = btn.textContent.replace(/\(\d+\)/, `(${n})`);
+            });
+            counterEl.textContent = invocationCount;
+            soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
+            if (currentTheme !== 'cosmic') applyInterfaceTheme(currentTheme, true);
+            updateRemaining();
+            animateParticles();
+        };
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        }
+    </script>
+</body>
+</html>
