@@ -78,6 +78,22 @@
         .pop-in {
             animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
+
+        /* Parpadeo rojo al fallar una pregunta (1 segundo) */
+        @keyframes redFlash {
+            0%, 50%, 100% { opacity: 0; }
+            25%, 75% { opacity: 0.55; }
+        }
+        #redFlash { opacity: 0; }
+        #redFlash.flash { animation: redFlash 1s ease-in-out; }
+
+        /* Destello verde suave al acertar */
+        @keyframes okPulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+            100% { box-shadow: 0 0 0 14px rgba(52, 211, 153, 0); }
+        }
+        .ok-pulse { animation: okPulse 0.7s ease-out; }
+        .quiz-opt { -webkit-user-select: none; user-select: none; }
     </style>
 </head>
 <body class="text-white min-h-screen flex flex-col items-center justify-center p-4 relative">
@@ -116,7 +132,7 @@
             Oráculo del Caos
         </h1>
         <p class="text-slate-400 text-xs sm:text-sm mb-6">
-            <span id="totalCount">596</span> retos, inventos, datos y arte. Sin repetir hasta completarlos todos.
+            <span id="totalCount">596</span> retos, inventos, datos, arte y preguntas. Sin repetir hasta completarlos todos.
         </p>
 
         <!-- Selector de Categorías -->
@@ -136,6 +152,9 @@
             <button data-cat="arte" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
                 🎨 Arte (95)
             </button>
+            <button data-cat="trivia" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
+                ❓ Trivia (150)
+            </button>
         </div>
 
         <!-- Caja de Resultados -->
@@ -147,6 +166,10 @@
             <h2 id="resultText" class="text-base sm:text-lg font-medium leading-relaxed select-text">
                 El universo está listo. ¿Qué descubrirás hoy?
             </h2>
+
+            <!-- Opciones de la trivia -->
+            <div id="quizOptions" class="hidden grid grid-cols-1 gap-2 mt-4 w-full"></div>
+            <p id="quizFeedback" class="hidden mt-3 text-sm font-bold"></p>
             
             <!-- Paleta de color generada dinámicamente -->
             <div id="colorPalette" class="hidden flex items-center gap-2.5 mt-4 pt-3 border-t border-white/10 w-full justify-center">
@@ -175,10 +198,14 @@
             <span class="hidden sm:inline">Atajo: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">Espacio</kbd></span>
             <span>•</span>
             <span>Disponibles: <strong id="remaining" class="text-slate-300">-</strong></span>
+            <span>•</span>
+            <span>Trivia: <strong id="triviaScore" class="text-slate-300">0/0</strong></span>
         </div>
     </main>
 
     <!-- Notificación flotante (Toast) en lugar de alert() -->
+    <div id="redFlash" class="fixed inset-0 bg-red-600 pointer-events-none z-40"></div>
+
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-3 rounded-xl shadow-2xl translate-y-24 opacity-0 transition-all duration-300 z-50 pointer-events-none">
         ¡Copiado al portapapeles!
     </div>
@@ -791,6 +818,178 @@
                 {emoji:"🧜",text:"Diseña un arrecife de coral bioluminiscente con arquitectura submarina."},
                 {emoji:"📖",text:"Dibuja un libro abierto del cual salen físicamente los personajes y paisajes de la historia."},
                 {emoji:"✨",text:"Crea un sello o monograma minimalista con tus iniciales."}
+            ],
+            // Preguntas de cultura general: la primera opción es la correcta (se mezclan al mostrarlas)
+            trivia: [
+                {emoji:"🏛️",text:"¿Quién fue el primer emperador de Roma?",options:["Augusto","Julio César","Nerón","Rómulo"],answer:0},
+                {emoji:"⛵",text:"¿En qué año llegó Cristóbal Colón a América?",options:["1492","1592","1392","1498"],answer:0},
+                {emoji:"🔺",text:"¿En qué país están las pirámides de Guiza?",options:["Egipto","México","Perú","Sudán"],answer:0},
+                {emoji:"🧱",text:"¿Para qué se construyó principalmente la Gran Muralla China?",options:["Para proteger el territorio de invasiones","Para guardar agua de lluvia","Para marcar caminos comerciales","Para celebrar al emperador"],answer:0},
+                {emoji:"🌙",text:"¿Quién fue el primer ser humano en caminar sobre la Luna?",options:["Neil Armstrong","Buzz Aldrin","Yuri Gagarin","Michael Collins"],answer:0},
+                {emoji:"📅",text:"¿En qué año llegó el ser humano a la Luna por primera vez?",options:["1969","1959","1979","1972"],answer:0},
+                {emoji:"🏔️",text:"¿Qué civilización construyó Machu Picchu?",options:["Los incas","Los mayas","Los aztecas","Los olmecas"],answer:0},
+                {emoji:"🦅",text:"¿Cómo se llamaba la capital del Imperio azteca?",options:["Tenochtitlan","Cusco","Chichén Itzá","Teotihuacan"],answer:0},
+                {emoji:"🗽",text:"¿Qué país le regaló la Estatua de la Libertad a Estados Unidos?",options:["Francia","Inglaterra","España","Italia"],answer:0},
+                {emoji:"⚔️",text:"¿Qué guerreros escandinavos navegaban en barcos llamados drakkar?",options:["Los vikingos","Los samuráis","Los espartanos","Los mongoles"],answer:0},
+                {emoji:"🏯",text:"¿De qué país eran los samuráis?",options:["Japón","China","Corea","Mongolia"],answer:0},
+                {emoji:"📜",text:"¿Qué usaban los antiguos egipcios para escribir?",options:["Jeroglíficos","Runas","Quipus","Emojis"],answer:0},
+                {emoji:"🖨️",text:"¿Quién inventó la imprenta de tipos móviles en Europa, hacia 1440?",options:["Johannes Gutenberg","Leonardo da Vinci","Thomas Edison","Isaac Newton"],answer:0},
+                {emoji:"🇵🇦",text:"¿En qué año se separó Panamá de Colombia?",options:["1903","1821","1914","1999"],answer:0},
+                {emoji:"🚢",text:"¿En qué año se inauguró el Canal de Panamá?",options:["1914","1903","1950","1999"],answer:0},
+                {emoji:"🗡️",text:"¿A quién llaman 'El Libertador' por liberar varios países de Sudamérica?",options:["Simón Bolívar","Hernán Cortés","Cristóbal Colón","Francisco Pizarro"],answer:0},
+                {emoji:"🗳️",text:"¿En qué ciudad de la antigua Grecia nació la democracia?",options:["Atenas","Esparta","Roma","Troya"],answer:0},
+                {emoji:"🐴",text:"Según la leyenda, ¿qué usaron los griegos para entrar en la ciudad de Troya?",options:["Un caballo de madera","Un túnel secreto","Un barco volador","Una escalera gigante"],answer:0},
+                {emoji:"🚂",text:"¿Qué máquina impulsó la Revolución Industrial?",options:["La máquina de vapor","La computadora","El motor eléctrico","El cohete"],answer:0},
+                {emoji:"💡",text:"¿Quién es famoso por perfeccionar la bombilla eléctrica?",options:["Thomas Edison","Albert Einstein","Isaac Newton","Galileo Galilei"],answer:0},
+                {emoji:"📞",text:"¿A quién se le atribuye el invento del teléfono?",options:["Alexander Graham Bell","Thomas Edison","Samuel Morse","Benjamin Franklin"],answer:0},
+                {emoji:"✈️",text:"¿Quiénes hicieron el primer vuelo en un avión con motor, en 1903?",options:["Los hermanos Wright","Los hermanos Lumière","Los hermanos Grimm","Los hermanos Marx"],answer:0},
+                {emoji:"🧱",text:"¿En qué año cayó el Muro de Berlín?",options:["1989","1945","1961","2001"],answer:0},
+                {emoji:"🏅",text:"¿Quién fue la primera mujer en ganar un Premio Nobel?",options:["Marie Curie","Frida Kahlo","Ada Lovelace","Cleopatra"],answer:0},
+                {emoji:"👑",text:"¿Qué reina de Egipto es famosa por su relación con Julio César?",options:["Cleopatra","Nefertiti","Isabel I","María Antonieta"],answer:0},
+                {emoji:"🏟️",text:"¿Para qué se usaba el Coliseo de Roma?",options:["Para espectáculos y combates de gladiadores","Para carreras de autos","Para guardar trigo","Para las clases de los niños"],answer:0},
+                {emoji:"🦖",text:"¿Hace cuánto tiempo, aproximadamente, se extinguieron los grandes dinosaurios?",options:["66 millones de años","6,600 años","660 años","6 mil millones de años"],answer:0},
+                {emoji:"🕌",text:"¿En qué país está el Taj Mahal?",options:["India","Egipto","Turquía","China"],answer:0},
+                {emoji:"📖",text:"¿Quién escribió 'Don Quijote de la Mancha'?",options:["Miguel de Cervantes","William Shakespeare","Gabriel García Márquez","Julio Verne"],answer:0},
+                {emoji:"🧭",text:"¿Qué navegante dirigió la expedición que dio la primera vuelta al mundo?",options:["Fernando de Magallanes","Cristóbal Colón","Marco Polo","Hernán Cortés"],answer:0},
+                {emoji:"🌎",text:"¿De quién viene el nombre 'América'?",options:["Américo Vespucio","Cristóbal Colón","Fernando de Magallanes","Simón Bolívar"],answer:0},
+                {emoji:"🌊",text:"¿Qué explorador fue el primer europeo en ver el océano Pacífico desde América, en Panamá?",options:["Vasco Núñez de Balboa","Hernán Cortés","Francisco Pizarro","Marco Polo"],answer:0},
+                {emoji:"🐫",text:"¿Qué viajero italiano es famoso por su viaje a China en el siglo XIII?",options:["Marco Polo","Cristóbal Colón","Galileo Galilei","Leonardo da Vinci"],answer:0},
+                {emoji:"➕",text:"¿Cuánto es 7 × 8?",options:["56","54","48","64"],answer:0},
+                {emoji:"✖️",text:"¿Cuánto es 12 × 12?",options:["144","124","142","132"],answer:0},
+                {emoji:"⬡",text:"¿Cuántos lados tiene un hexágono?",options:["6","5","7","8"],answer:0},
+                {emoji:"🛑",text:"¿Cuántos lados tiene un octágono, como la señal de PARE?",options:["8","6","10","7"],answer:0},
+                {emoji:"📐",text:"¿Cuánto suman los ángulos interiores de cualquier triángulo?",options:["180°","90°","360°","270°"],answer:0},
+                {emoji:"√",text:"¿Cuál es la raíz cuadrada de 81?",options:["9","8","7","18"],answer:0},
+                {emoji:"💯",text:"¿Cuánto es el 50% de 80?",options:["40","50","30","16"],answer:0},
+                {emoji:"🔢",text:"¿Cuánto es el 25% de 200?",options:["50","25","75","100"],answer:0},
+                {emoji:"🔍",text:"¿Cuál de estos es un número primo?",options:["13","15","21","27"],answer:0},
+                {emoji:"➡️",text:"¿Cuál es el siguiente número primo después del 7?",options:["11","9","10","13"],answer:0},
+                {emoji:"⏰",text:"¿Cuántos minutos tiene un día?",options:["1,440","1,200","2,400","3,600"],answer:0},
+                {emoji:"⏱️",text:"¿Cuántos segundos tiene una hora?",options:["3,600","360","6,000","1,000"],answer:0},
+                {emoji:"📆",text:"¿Cuántos días tiene un año bisiesto?",options:["366","365","364","360"],answer:0},
+                {emoji:"🏛️",text:"En números romanos, ¿qué número es la X?",options:["10","5","50","100"],answer:0},
+                {emoji:"🏛️",text:"En números romanos, ¿qué número es la L?",options:["50","100","500","1,000"],answer:0},
+                {emoji:"🏛️",text:"¿Con qué letra se escribe el 100 en números romanos?",options:["C","M","D","L"],answer:0},
+                {emoji:"🍰",text:"¿Cómo se escribe 3/4 en número decimal?",options:["0.75","0.34","0.43","0.25"],answer:0},
+                {emoji:"🍕",text:"¿Cuánto es 1/2 + 1/4?",options:["3/4","2/6","1/6","2/4"],answer:0},
+                {emoji:"⬛",text:"¿Cuál es el área de un cuadrado de 5 cm de lado?",options:["25 cm²","20 cm²","10 cm²","15 cm²"],answer:0},
+                {emoji:"▭",text:"¿Cuál es el perímetro de un rectángulo de 4 cm por 6 cm?",options:["20 cm","24 cm","10 cm","12 cm"],answer:0},
+                {emoji:"📏",text:"¿Cuántos centímetros hay en un metro?",options:["100","10","1,000","60"],answer:0},
+                {emoji:"🛣️",text:"¿Cuántos metros hay en un kilómetro?",options:["1,000","100","10,000","500"],answer:0},
+                {emoji:"⚖️",text:"¿Cuántos gramos tiene un kilogramo?",options:["1,000","100","10","500"],answer:0},
+                {emoji:"🥧",text:"¿Cuál es el valor aproximado del número pi (π)?",options:["3.14","2.71","1.61","4.13"],answer:0},
+                {emoji:"⚡",text:"¿Cuánto es 2 elevado a la 5 (2⁵)?",options:["32","10","25","16"],answer:0},
+                {emoji:"🔟",text:"¿Cuánto es 10 al cuadrado?",options:["100","20","1,000","110"],answer:0},
+                {emoji:"🎲",text:"¿Cuántas caras tiene un cubo?",options:["6","4","8","12"],answer:0},
+                {emoji:"🧊",text:"¿Cuántas aristas tiene un cubo?",options:["12","6","8","10"],answer:0},
+                {emoji:"📐",text:"¿Cómo se llama un ángulo de exactamente 90 grados?",options:["Recto","Agudo","Obtuso","Llano"],answer:0},
+                {emoji:"➖",text:"¿Cuánto es 1,000 − 375?",options:["625","725","635","575"],answer:0},
+                {emoji:"🔁",text:"¿Cuál es el mínimo común múltiplo de 4 y 6?",options:["12","24","2","10"],answer:0},
+                {emoji:"➗",text:"¿Cuál es el máximo común divisor de 18 y 24?",options:["6","3","12","9"],answer:0},
+                {emoji:"✏️",text:"Si un lápiz cuesta $0.25, ¿cuánto cuestan 8 lápices?",options:["$2.00","$1.75","$2.50","$0.80"],answer:0},
+                {emoji:"📈",text:"¿Qué número sigue en la serie 2, 4, 8, 16...?",options:["32","20","24","18"],answer:0},
+                {emoji:"🐚",text:"¿Qué número sigue en la serie 1, 1, 2, 3, 5, 8...?",options:["13","11","10","15"],answer:0},
+                {emoji:"🔄",text:"¿Cuántos grados tiene una vuelta completa?",options:["360°","180°","100°","90°"],answer:0},
+                {emoji:"🥚",text:"¿Cuántas docenas hay en 60?",options:["5","6","4","12"],answer:0},
+                {emoji:"🔺",text:"¿Cómo se llama un triángulo con sus tres lados iguales?",options:["Equilátero","Isósceles","Escaleno","Rectángulo"],answer:0},
+                {emoji:"🛁",text:"¿Qué sabio griego gritó '¡Eureka!' en la bañera, según la leyenda?",options:["Arquímedes","Pitágoras","Euclides","Aristóteles"],answer:0},
+                {emoji:"📐",text:"¿Con qué tipo de triángulos se usa el teorema de Pitágoras?",options:["Con triángulos rectángulos","Con triángulos equiláteros","Con cualquier figura de 4 lados","Con círculos"],answer:0},
+                {emoji:"🧮",text:"¿Cuánto es 9 × 9?",options:["81","72","99","89"],answer:0},
+                {emoji:"➗",text:"¿Cuánto es 144 ÷ 12?",options:["12","14","11","10"],answer:0},
+                {emoji:"🌊",text:"¿Cuál es el océano más grande del mundo?",options:["Pacífico","Atlántico","Índico","Ártico"],answer:0},
+                {emoji:"🌏",text:"¿Cuál es el continente más grande?",options:["Asia","África","América","Europa"],answer:0},
+                {emoji:"🗺️",text:"¿Cuál es el país más grande del mundo por superficie?",options:["Rusia","Canadá","China","Brasil"],answer:0},
+                {emoji:"👥",text:"¿Cuál es el país con más habitantes del mundo?",options:["India","China","Estados Unidos","Brasil"],answer:0},
+                {emoji:"🏔️",text:"¿Cuál es la montaña más alta del mundo?",options:["El Everest","El Aconcagua","El Kilimanjaro","El Mont Blanc"],answer:0},
+                {emoji:"🏜️",text:"¿Cuál es el desierto cálido más grande del mundo?",options:["El Sahara","El de Atacama","El de Gobi","El de Sonora"],answer:0},
+                {emoji:"💧",text:"¿Cuál es el río con más agua (más caudaloso) del mundo?",options:["El Amazonas","El Nilo","El Misisipi","El Danubio"],answer:0},
+                {emoji:"🗼",text:"¿Cuál es la capital de Japón?",options:["Tokio","Pekín","Seúl","Osaka"],answer:0},
+                {emoji:"🥖",text:"¿Cuál es la capital de Francia?",options:["París","Lyon","Marsella","Bruselas"],answer:0},
+                {emoji:"🦘",text:"¿Cuál es la capital de Australia?",options:["Canberra","Sídney","Melbourne","Perth"],answer:0},
+                {emoji:"🍁",text:"¿Cuál es la capital de Canadá?",options:["Ottawa","Toronto","Vancouver","Montreal"],answer:0},
+                {emoji:"⚽",text:"¿Cuál es la capital de Brasil?",options:["Brasilia","Río de Janeiro","São Paulo","Salvador"],answer:0},
+                {emoji:"🇵🇦",text:"¿Cuál es la capital de Panamá?",options:["Ciudad de Panamá","Colón","David","Santiago"],answer:0},
+                {emoji:"🍝",text:"¿Cuál es la capital de Italia?",options:["Roma","Milán","Venecia","Florencia"],answer:0},
+                {emoji:"🐪",text:"¿Cuál es la capital de Egipto?",options:["El Cairo","Alejandría","Casablanca","Túnez"],answer:0},
+                {emoji:"🥩",text:"¿Cuál es la capital de Argentina?",options:["Buenos Aires","Córdoba","Montevideo","Rosario"],answer:0},
+                {emoji:"🦙",text:"¿Cuál es la capital de Perú?",options:["Lima","Cusco","Quito","La Paz"],answer:0},
+                {emoji:"🥨",text:"¿Cuál es la capital de Alemania?",options:["Berlín","Múnich","Viena","Hamburgo"],answer:0},
+                {emoji:"💵",text:"Además del dólar, ¿cuál es la moneda oficial de Panamá?",options:["El balboa","El peso","El colón","El sol"],answer:0},
+                {emoji:"🚢",text:"¿Qué dos océanos une el Canal de Panamá?",options:["Atlántico y Pacífico","Pacífico e Índico","Atlántico e Índico","Ártico y Pacífico"],answer:0},
+                {emoji:"🐫",text:"¿En qué continente está Egipto?",options:["África","Asia","Europa","Oceanía"],answer:0},
+                {emoji:"👢",text:"¿Qué país tiene forma de bota en el mapa?",options:["Italia","España","Grecia","Chile"],answer:0},
+                {emoji:"🌐",text:"¿Cómo se llama la línea imaginaria que divide la Tierra en norte y sur?",options:["Ecuador","Meridiano de Greenwich","Trópico de Cáncer","Círculo Polar Ártico"],answer:0},
+                {emoji:"🗻",text:"¿En qué país está el monte Fuji?",options:["Japón","China","Nepal","Corea del Sur"],answer:0},
+                {emoji:"🛶",text:"¿Entre qué dos países está el lago Titicaca?",options:["Perú y Bolivia","Chile y Argentina","Ecuador y Colombia","Brasil y Paraguay"],answer:0},
+                {emoji:"💦",text:"¿Entre qué dos países están las cataratas del Niágara?",options:["Estados Unidos y Canadá","México y Estados Unidos","Brasil y Argentina","Canadá y Groenlandia"],answer:0},
+                {emoji:"🌈",text:"¿Entre qué dos países están las cataratas del Iguazú?",options:["Argentina y Brasil","Perú y Chile","Venezuela y Colombia","Bolivia y Paraguay"],answer:0},
+                {emoji:"⛰️",text:"¿Cuál es la cordillera más larga del mundo sobre tierra firme?",options:["Los Andes","El Himalaya","Los Alpes","Las Montañas Rocosas"],answer:0},
+                {emoji:"⛪",text:"¿Cuál es el país más pequeño del mundo?",options:["Ciudad del Vaticano","Mónaco","San Marino","Andorra"],answer:0},
+                {emoji:"🐧",text:"¿Qué continente se encuentra en el Polo Sur?",options:["La Antártida","El Ártico","Oceanía","Groenlandia"],answer:0},
+                {emoji:"🕰️",text:"¿En qué ciudad está el famoso reloj Big Ben?",options:["Londres","París","Nueva York","Berlín"],answer:0},
+                {emoji:"🗼",text:"¿En qué ciudad está la Torre Eiffel?",options:["París","Roma","Londres","Madrid"],answer:0},
+                {emoji:"🦘",text:"¿En qué país viven los canguros en libertad?",options:["Australia","Sudáfrica","Argentina","India"],answer:0},
+                {emoji:"🗣️",text:"¿Qué idioma se habla principalmente en Brasil?",options:["Portugués","Español","Brasileño","Francés"],answer:0},
+                {emoji:"🧂",text:"¿Por qué es tan fácil flotar en el Mar Muerto?",options:["Porque su agua tiene muchísima sal","Porque es muy poco profundo","Porque el agua está caliente","Porque no tiene olas"],answer:0},
+                {emoji:"🌎",text:"¿Cuántos países forman América Central?",options:["7","5","9","12"],answer:0},
+                {emoji:"🧭",text:"¿Qué país es vecino de Panamá por el oeste?",options:["Costa Rica","Colombia","Nicaragua","Venezuela"],answer:0},
+                {emoji:"❄️",text:"¿A qué país pertenece Groenlandia?",options:["Dinamarca","Canadá","Noruega","Islandia"],answer:0},
+                {emoji:"🌋",text:"¿Qué país tiene el mayor número de habitantes en América del Sur?",options:["Brasil","Argentina","Colombia","Perú"],answer:0},
+                {emoji:"☀️",text:"¿Cuál es el planeta más cercano al Sol?",options:["Mercurio","Venus","Marte","Tierra"],answer:0},
+                {emoji:"🪐",text:"¿Cuál es el planeta más grande del sistema solar?",options:["Júpiter","Saturno","Neptuno","Tierra"],answer:0},
+                {emoji:"🔴",text:"¿Qué planeta es conocido como 'el planeta rojo'?",options:["Marte","Venus","Júpiter","Mercurio"],answer:0},
+                {emoji:"💍",text:"¿Qué planeta es famoso por sus grandes anillos?",options:["Saturno","Marte","Mercurio","Venus"],answer:0},
+                {emoji:"🌌",text:"¿Cuántos planetas tiene nuestro sistema solar?",options:["8","9","7","10"],answer:0},
+                {emoji:"⭐",text:"¿Qué es el Sol?",options:["Una estrella","Un planeta","Un cometa","Una galaxia"],answer:0},
+                {emoji:"🌠",text:"¿Cómo se llama nuestra galaxia?",options:["Vía Láctea","Andrómeda","Galaxia del Sol","Nebulosa de Orión"],answer:0},
+                {emoji:"🌍",text:"¿Qué lugar ocupa la Tierra en orden de distancia al Sol?",options:["Tercero","Primero","Segundo","Cuarto"],answer:0},
+                {emoji:"🌕",text:"¿Cuál es el único satélite natural de la Tierra?",options:["La Luna","El Sol","Marte","La Estación Espacial"],answer:0},
+                {emoji:"🫁",text:"¿Qué gas necesitamos respirar para vivir?",options:["Oxígeno","Dióxido de carbono","Helio","Nitrógeno"],answer:0},
+                {emoji:"🌱",text:"¿Qué gas toman las plantas del aire para hacer la fotosíntesis?",options:["Dióxido de carbono","Oxígeno","Helio","Hidrógeno"],answer:0},
+                {emoji:"🍃",text:"¿Cómo se llama el proceso con el que las plantas hacen su alimento usando la luz del sol?",options:["Fotosíntesis","Digestión","Evaporación","Respiración"],answer:0},
+                {emoji:"💧",text:"¿Qué sustancia tiene la fórmula química H₂O?",options:["Agua","Sal","Oxígeno","Azúcar"],answer:0},
+                {emoji:"♨️",text:"¿A qué temperatura hierve el agua a nivel del mar?",options:["100 °C","50 °C","0 °C","200 °C"],answer:0},
+                {emoji:"🧊",text:"¿A qué temperatura se congela el agua?",options:["0 °C","10 °C","−10 °C","32 °C"],answer:0},
+                {emoji:"❤️",text:"¿Qué órgano bombea la sangre por todo el cuerpo?",options:["El corazón","Los pulmones","El hígado","El cerebro"],answer:0},
+                {emoji:"🦴",text:"¿Cuál es el hueso más largo del cuerpo humano?",options:["El fémur","La columna","El húmero","La tibia"],answer:0},
+                {emoji:"💀",text:"¿Cuántos huesos tiene un adulto?",options:["206","106","306","150"],answer:0},
+                {emoji:"🐆",text:"¿Cuál es el animal terrestre más rápido?",options:["El guepardo","El león","El caballo","La gacela"],answer:0},
+                {emoji:"🐋",text:"¿Cuál es el animal más grande que ha existido?",options:["La ballena azul","El elefante africano","El tiburón ballena","El Tiranosaurio rex"],answer:0},
+                {emoji:"🦇",text:"¿Cuál es el único mamífero capaz de volar?",options:["El murciélago","La ardilla voladora","El pingüino","El colibrí"],answer:0},
+                {emoji:"🥕",text:"¿Qué come un animal herbívoro?",options:["Plantas","Carne","Insectos","Peces"],answer:0},
+                {emoji:"🕷️",text:"¿Cuántas patas tiene una araña?",options:["8","6","10","4"],answer:0},
+                {emoji:"🐜",text:"¿Cuántas patas tiene un insecto?",options:["6","8","4","10"],answer:0},
+                {emoji:"🐸",text:"¿En qué se convierte un renacuajo?",options:["En rana","En pez","En lagartija","En tortuga"],answer:0},
+                {emoji:"🦋",text:"¿En qué se convierte una oruga?",options:["En mariposa","En abeja","En escarabajo","En araña"],answer:0},
+                {emoji:"🍎",text:"¿Qué fuerza hace que las cosas caigan al suelo?",options:["La gravedad","El magnetismo","La fricción","El viento"],answer:0},
+                {emoji:"👨‍🔬",text:"¿Qué científico describió la ley de la gravedad, según la historia de la manzana?",options:["Isaac Newton","Albert Einstein","Galileo Galilei","Charles Darwin"],answer:0},
+                {emoji:"🎨",text:"¿Qué color se obtiene al mezclar azul y amarillo?",options:["Verde","Morado","Naranja","Café"],answer:0},
+                {emoji:"☁️",text:"¿En qué estado está el agua cuando es vapor?",options:["Gaseoso","Sólido","Líquido","Plasma"],answer:0},
+                {emoji:"🛡️",text:"¿Qué capa de la atmósfera nos protege de los rayos ultravioleta del Sol?",options:["La capa de ozono","Las nubes","La lluvia","La capa de hielo"],answer:0},
+                {emoji:"🦆",text:"¿Qué mamífero pone huevos y tiene pico de pato?",options:["El ornitorrinco","La nutria","El castor","El pingüino"],answer:0},
+                {emoji:"🦷",text:"¿Cuántos dientes de leche tiene un niño?",options:["20","32","10","28"],answer:0},
+                {emoji:"👅",text:"¿Con qué sentido sentimos los sabores?",options:["El gusto","El olfato","El tacto","La vista"],answer:0},
+                {emoji:"🧲",text:"¿Cuál de estos materiales atrae un imán?",options:["Hierro","Madera","Plástico","Vidrio"],answer:0},
+                {emoji:"⚽",text:"¿Cuántos jugadores de cada equipo hay en la cancha en un partido de fútbol?",options:["11","10","9","12"],answer:0},
+                {emoji:"🏆",text:"¿Cada cuántos años se juega la Copa Mundial de Fútbol?",options:["4","2","3","5"],answer:0},
+                {emoji:"⭕",text:"¿Cuántos anillos tiene el símbolo de los Juegos Olímpicos?",options:["5","4","6","7"],answer:0},
+                {emoji:"🏀",text:"¿Cuántos jugadores de cada equipo hay en la cancha en baloncesto?",options:["5","6","7","11"],answer:0},
+                {emoji:"🎹",text:"¿Qué instrumento tiene normalmente 88 teclas?",options:["El piano","El órgano de boca","El acordeón","La guitarra eléctrica"],answer:0},
+                {emoji:"🎸",text:"¿Cuántas cuerdas tiene una guitarra clásica?",options:["6","4","5","8"],answer:0},
+                {emoji:"🎵",text:"¿Cuántas notas musicales hay en la escala do, re, mi...?",options:["7","5","8","12"],answer:0},
+                {emoji:"🖼️",text:"¿Quién pintó la Mona Lisa?",options:["Leonardo da Vinci","Pablo Picasso","Vincent van Gogh","Miguel Ángel"],answer:0},
+                {emoji:"🌈",text:"¿Cuántos colores tiene el arcoíris tradicionalmente?",options:["7","5","6","9"],answer:0},
+                {emoji:"🔤",text:"¿Cuántas letras tiene el abecedario español?",options:["27","26","28","30"],answer:0},
+                {emoji:"😊",text:"¿Cuál es un sinónimo de 'feliz'?",options:["Contento","Triste","Cansado","Enojado"],answer:0},
+                {emoji:"🐢",text:"¿Cuál es el antónimo (lo contrario) de 'rápido'?",options:["Lento","Veloz","Ligero","Ágil"],answer:0},
+                {emoji:"⚡",text:"¿Quién escribió los libros de 'Harry Potter'?",options:["J. K. Rowling","J. R. R. Tolkien","Roald Dahl","C. S. Lewis"],answer:0},
+                {emoji:"🗣️",text:"¿Qué idioma tiene más hablantes nativos en el mundo?",options:["Chino mandarín","Inglés","Español","Hindi"],answer:0},
+                {emoji:"🤥",text:"¿Qué le pasaba a Pinocho cuando decía mentiras?",options:["Le crecía la nariz","Se volvía de madera","Le crecían las orejas","Se ponía rojo"],answer:0},
+                {emoji:"♞",text:"En ajedrez, ¿qué pieza se mueve en forma de 'L'?",options:["El caballo","El alfil","La torre","La reina"],answer:0},
+                {emoji:"♟️",text:"¿Cuántas casillas tiene un tablero de ajedrez?",options:["64","48","100","81"],answer:0},
+                {emoji:"📅",text:"¿Cuántas semanas tiene un año?",options:["52","48","50","56"],answer:0},
+                {emoji:"🦋",text:"¿Qué significa 'butterfly' en español?",options:["Mariposa","Mantequilla","Mosca","Pájaro"],answer:0},
+                {emoji:"🐼",text:"¿Cuál es el alimento principal del oso panda?",options:["El bambú","La miel","El pescado","Las frutas"],answer:0}
             ]
         };
 
@@ -807,8 +1006,11 @@
             reto: new Set(),
             idea: new Set(),
             dato: new Set(),
-            arte: new Set()
+            arte: new Set(),
+            trivia: new Set()
         };
+        let triviaCorrect = 0;
+        let triviaAnswered = 0;
 
         // Guardar progreso en el teléfono
         const STORE_KEY = 'oraculo-del-caos-v1';
@@ -817,7 +1019,7 @@
             try {
                 const seen = {};
                 Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
-                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, triviaCorrect, triviaAnswered }));
             } catch (e) {}
         }
         function loadState() {
@@ -828,6 +1030,8 @@
                 invocationCount = d.invocationCount || 0;
                 soundEnabled = d.soundEnabled !== false;
                 currentTheme = d.currentTheme || 'cosmic';
+                triviaCorrect = d.triviaCorrect || 0;
+                triviaAnswered = d.triviaAnswered || 0;
             } catch (e) {}
         }
         loadState();
@@ -1078,7 +1282,8 @@
                 reto: "⚡ Reto Exprés",
                 idea: "💡 Invento Absurdo",
                 dato: "🧠 Dato Cósmico",
-                arte: "🎨 Arte y Creación"
+                arte: "🎨 Arte y Creación",
+                trivia: "❓ Trivia"
             };
             return labels[key] || "🎲 Sorpresa";
         }
@@ -1150,6 +1355,7 @@
                 resultCategory.style.color = currentColor;
                 statusDot.style.backgroundColor = currentColor;
                 resultText.textContent = selectedItem.text;
+                renderQuiz(selectedItem.options ? selectedItem : null);
 
                 // Mostrar paleta cromática
                 colorPalette.classList.remove('hidden');
@@ -1169,6 +1375,114 @@
                 console.error(error);
                 resultText.textContent = "Hubo una fluctuación cuántica. Intenta de nuevo.";
             }
+        }
+
+        // ==========================================
+        // 4b. TRIVIA DE CULTURA GENERAL
+        // ==========================================
+        const quizOptions = document.getElementById('quizOptions');
+        const quizFeedback = document.getElementById('quizFeedback');
+        const redFlash = document.getElementById('redFlash');
+        const triviaScoreEl = document.getElementById('triviaScore');
+        let currentQuiz = null;
+
+        function updateTriviaScore() {
+            triviaScoreEl.textContent = `${triviaCorrect}/${triviaAnswered}`;
+        }
+
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function renderQuiz(item) {
+            quizOptions.innerHTML = '';
+            quizFeedback.className = 'hidden mt-3 text-sm font-bold';
+            if (!item) {
+                currentQuiz = null;
+                quizOptions.classList.add('hidden');
+                return;
+            }
+            const correct = item.options[item.answer];
+            currentQuiz = { correct, shuffled: shuffle(item.options), done: false };
+            currentQuiz.shuffled.forEach((opt, i) => {
+                const b = document.createElement('button');
+                b.className = 'quiz-opt w-full text-left px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-semibold transition active:scale-[0.98] cursor-pointer';
+                b.innerHTML = `<span class="opacity-60 mr-2">${'ABCD'[i]}</span>`;
+                b.appendChild(document.createTextNode(opt));
+                b.addEventListener('click', () => answerQuiz(b, opt));
+                quizOptions.appendChild(b);
+            });
+            quizOptions.classList.remove('hidden');
+        }
+
+        function playTone(freqs, type, dur) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                let t = ctx.currentTime + 0.02;
+                freqs.forEach(f => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.0001, t);
+                    gain.gain.linearRampToValueAtTime(0.15, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                    osc.connect(gain).connect(ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + dur + 0.05);
+                    t += dur * 0.6;
+                });
+            } catch (e) {}
+        }
+
+        function answerQuiz(btn, opt) {
+            if (!currentQuiz || currentQuiz.done) return;
+            currentQuiz.done = true;
+            const ok = opt === currentQuiz.correct;
+            triviaAnswered++;
+            if (ok) triviaCorrect++;
+
+            quizOptions.querySelectorAll('button').forEach(b => {
+                b.disabled = true;
+                b.classList.remove('hover:bg-white/20', 'cursor-pointer');
+                const text = b.lastChild.textContent;
+                if (text === currentQuiz.correct) {
+                    b.classList.remove('bg-white/10');
+                    b.classList.add('bg-emerald-500/80', 'border-emerald-300');
+                } else if (b === btn) {
+                    b.classList.remove('bg-white/10');
+                    b.classList.add('bg-red-600/80', 'border-red-300');
+                } else {
+                    b.classList.add('opacity-50');
+                }
+            });
+
+            quizFeedback.classList.remove('hidden');
+            if (ok) {
+                quizFeedback.textContent = '✅ ¡Correcto!';
+                quizFeedback.classList.add('text-emerald-300');
+                btn.classList.add('ok-pulse');
+                playTone([659.25, 783.99, 1046.5], 'sine', 0.25);
+            } else {
+                quizFeedback.textContent = `❌ La respuesta correcta era: ${currentQuiz.correct}`;
+                quizFeedback.classList.add('text-red-300');
+                redFlash.classList.remove('flash');
+                void redFlash.offsetWidth; // reiniciar la animación
+                redFlash.classList.add('flash');
+                if (navigator.vibrate) navigator.vibrate(300);
+                playTone([196, 146.83], 'square', 0.3);
+            }
+            updateTriviaScore();
+            saveState();
+            // En el teléfono, bajar hasta el botón para seguir jugando
+            setTimeout(() => generateBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 1100);
         }
 
         // ==========================================
@@ -1212,7 +1526,12 @@
         });
 
         copyBtn.addEventListener('click', () => {
-            const formattedText = `${resultEmoji.textContent} [${resultCategory.textContent}]: ${resultText.textContent} (Vibra: ${currentColor})`;
+            let formattedText = `${resultEmoji.textContent} [${resultCategory.textContent}]: ${resultText.textContent}`;
+            if (currentQuiz) {
+                formattedText += '\n' + currentQuiz.shuffled.map((o, i) => `${'ABCD'[i]}) ${o}`).join('\n');
+            } else {
+                formattedText += ` (Vibra: ${currentColor})`;
+            }
             copyToClipboard(formattedText, "¡Reto copiado al portapapeles!");
         });
 
@@ -1306,6 +1625,7 @@
                 btn.textContent = btn.textContent.replace(/\(\d+\)/, `(${n})`);
             });
             counterEl.textContent = invocationCount;
+            updateTriviaScore();
             const totalItems = Object.values(database).reduce((x, arr) => x + arr.length, 0);
             document.getElementById('totalCount').textContent = totalItems;
             document.getElementById('badgeCount').textContent = totalItems;
