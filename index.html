@@ -94,6 +94,27 @@
         }
         .ok-pulse { animation: okPulse 0.7s ease-out; }
         .quiz-opt { -webkit-user-select: none; user-select: none; }
+
+        /* Tic Tac Toe */
+        .ttt-cell {
+            aspect-ratio: 1 / 1;
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 1rem;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            transition: background 0.2s ease, transform 0.1s ease;
+            -webkit-user-select: none; user-select: none;
+        }
+        .ttt-cell:active { transform: scale(0.95); }
+        .ttt-cell.win { background: rgba(52, 211, 153, 0.35); border-color: rgba(110, 231, 183, 0.9); }
+        .ttt-x { color: var(--accent-text); text-shadow: 0 0 18px var(--accent-dot); }
+        .ttt-o { color: #fde68a; text-shadow: 0 0 18px #f59e0b; }
+        @keyframes markIn { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .ttt-mark { animation: markIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        .seg-btn.on { background: #fff; color: #020617; }
     </style>
 </head>
 <body class="text-white min-h-screen flex flex-col items-center justify-center p-4 relative">
@@ -155,6 +176,9 @@
             <button data-cat="trivia" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
                 ❓ Trivia (150)
             </button>
+            <button data-cat="gato" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
+                ⭕ Tic Tac Toe
+            </button>
         </div>
 
         <!-- Caja de Resultados -->
@@ -181,10 +205,26 @@
             </div>
         </div>
 
+        <!-- Juego de Tic Tac Toe -->
+        <div id="tttPanel" class="hidden p-4 rounded-2xl bg-black/40 border border-white/10 mb-6">
+            <div class="flex justify-center gap-1 mb-2 text-xs font-semibold">
+                <button data-mode="app" class="seg-btn ttt-mode on px-3 py-1.5 rounded-full bg-white/10 cursor-pointer">🤖 Contra la app</button>
+                <button data-mode="2p" class="seg-btn ttt-mode px-3 py-1.5 rounded-full bg-white/10 cursor-pointer">👥 Dos personas</button>
+            </div>
+            <div id="tttLevels" class="flex justify-center gap-1 mb-3 text-xs font-semibold">
+                <button data-level="facil" class="seg-btn ttt-level px-3 py-1 rounded-full bg-white/10 cursor-pointer">😊 Fácil</button>
+                <button data-level="normal" class="seg-btn ttt-level on px-3 py-1 rounded-full bg-white/10 cursor-pointer">🙂 Normal</button>
+                <button data-level="experto" class="seg-btn ttt-level px-3 py-1 rounded-full bg-white/10 cursor-pointer">😈 Experto</button>
+            </div>
+            <p id="tttStatus" class="text-base font-bold mb-3 min-h-[1.5rem]">Te toca: ❌</p>
+            <div id="tttBoard" class="grid grid-cols-3 gap-2 max-w-[280px] mx-auto"></div>
+            <div id="tttScore" class="flex justify-center gap-4 mt-4 text-xs text-slate-300"></div>
+        </div>
+
         <!-- Botones de Acción Principal -->
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
             <button id="generateBtn" class="btn-accent flex-1 py-4 px-6 rounded-2xl font-bold text-white active:scale-95 transition shadow-lg flex items-center justify-center gap-2 cursor-pointer">
-                ✨ Invocar Aleatoriedad
+                <span id="generateLabel">✨ Invocar Aleatoriedad</span>
             </button>
             <button id="copyBtn" class="py-4 px-5 rounded-2xl font-semibold bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/10 cursor-pointer">
                 📋 Copiar
@@ -1009,6 +1049,7 @@
             arte: new Set(),
             trivia: new Set()
         };
+        let pendingTtt = null; // datos guardados del Tic Tac Toe
         let triviaCorrect = 0;
         let triviaAnswered = 0;
 
@@ -1019,7 +1060,7 @@
             try {
                 const seen = {};
                 Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
-                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, triviaCorrect, triviaAnswered }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
             } catch (e) {}
         }
         function loadState() {
@@ -1032,6 +1073,7 @@
                 currentTheme = d.currentTheme || 'cosmic';
                 triviaCorrect = d.triviaCorrect || 0;
                 triviaAnswered = d.triviaAnswered || 0;
+                if (d.ttt) pendingTtt = d.ttt;
             } catch (e) {}
         }
         loadState();
@@ -1292,6 +1334,10 @@
          * Actualiza el contador de elementos restantes sin repetir
          */
         function updateRemaining() {
+            if (currentCategory === 'gato') {
+                remainingEl.textContent = '∞';
+                return;
+            }
             if (currentCategory === 'todo') {
                 const total = Object.values(database).reduce((acc, arr) => acc + arr.length, 0);
                 const seen = Object.values(seenItems).reduce((acc, set) => acc + set.size, 0);
@@ -1306,6 +1352,10 @@
         // 4. LÓGICA PRINCIPAL DE INVOCACIÓN
         // ==========================================
         function invokeChaos() {
+            if (currentCategory === 'gato') {
+                tttNewGame();
+                return;
+            }
             try {
                 playMagicSound();
                 let targetCategory = currentCategory;
@@ -1486,6 +1536,192 @@
         }
 
         // ==========================================
+        // 4c. TIC TAC TOE
+        // ==========================================
+        const TTT_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        const tttBoardEl = document.getElementById('tttBoard');
+        const tttStatusEl = document.getElementById('tttStatus');
+        const tttScoreEl = document.getElementById('tttScore');
+        const ttt = {
+            board: Array(9).fill(''),
+            turn: 'X',
+            over: false,
+            busy: false,
+            mode: 'app',          // 'app' o '2p'
+            level: 'normal',      // 'facil', 'normal', 'experto'
+            starter: 'X',         // quién empieza la partida (se alterna)
+            score: { app: { yo: 0, app: 0, empate: 0 }, '2p': { X: 0, O: 0, empate: 0 } }
+        };
+        let tttStarted = false;
+        if (pendingTtt) {
+            ttt.mode = pendingTtt.mode || 'app';
+            ttt.level = pendingTtt.level || 'normal';
+            if (pendingTtt.score) ttt.score = Object.assign(ttt.score, pendingTtt.score);
+        }
+        function tttSaved() {
+            return { mode: ttt.mode, level: ttt.level, score: ttt.score };
+        }
+        const markHtml = m => m === 'X' ? '<span class="ttt-x ttt-mark">✕</span>' : m === 'O' ? '<span class="ttt-o ttt-mark">◯</span>' : '';
+        const markName = m => m === 'X' ? '❌' : '⭕';
+
+        // Celdas del tablero
+        for (let i = 0; i < 9; i++) {
+            const c = document.createElement('button');
+            c.className = 'ttt-cell cursor-pointer';
+            c.setAttribute('aria-label', `Casilla ${i + 1}`);
+            c.addEventListener('click', () => tttHumanMove(i));
+            tttBoardEl.appendChild(c);
+        }
+        const tttCells = [...tttBoardEl.children];
+
+        function tttWinner(b) {
+            for (const [a, c, d] of TTT_LINES) {
+                if (b[a] && b[a] === b[c] && b[a] === b[d]) return { mark: b[a], line: [a, c, d] };
+            }
+            return b.every(Boolean) ? { mark: 'empate', line: [] } : null;
+        }
+
+        // Minimax: la jugada perfecta para la app (O)
+        function tttMinimax(b, player, depth) {
+            const w = tttWinner(b);
+            if (w) return { score: w.mark === 'O' ? 10 - depth : w.mark === 'X' ? depth - 10 : 0 };
+            let best = { score: player === 'O' ? -Infinity : Infinity, move: -1 };
+            for (let i = 0; i < 9; i++) {
+                if (b[i]) continue;
+                b[i] = player;
+                const r = tttMinimax(b, player === 'O' ? 'X' : 'O', depth + 1);
+                b[i] = '';
+                if (player === 'O' ? r.score > best.score : r.score < best.score) best = { score: r.score, move: i };
+            }
+            return best;
+        }
+
+        function tttAppMove() {
+            const free = ttt.board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+            const smartChance = { facil: 0.25, normal: 0.7, experto: 1 }[ttt.level];
+            if (Math.random() < smartChance) return tttMinimax(ttt.board.slice(), 'O', 0).move;
+            return free[Math.floor(Math.random() * free.length)];
+        }
+
+        function tttRender() {
+            const w = tttWinner(ttt.board);
+            tttCells.forEach((c, i) => {
+                const html = markHtml(ttt.board[i]);
+                if (c.dataset.mark !== ttt.board[i]) { c.innerHTML = html; c.dataset.mark = ttt.board[i]; }
+                c.classList.toggle('win', !!(w && w.line.includes(i)));
+                c.disabled = ttt.over || !!ttt.board[i] || ttt.busy;
+            });
+            const sc = ttt.score[ttt.mode];
+            tttScoreEl.innerHTML = ttt.mode === 'app'
+                ? `<span>🙋 Tú: <b>${sc.yo}</b></span><span>🤖 App: <b>${sc.app}</b></span><span>🤝 Empates: <b>${sc.empate}</b></span>`
+                : `<span>❌: <b>${sc.X}</b></span><span>⭕: <b>${sc.O}</b></span><span>🤝 Empates: <b>${sc.empate}</b></span>`;
+            document.querySelectorAll('.ttt-mode').forEach(b => b.classList.toggle('on', b.dataset.mode === ttt.mode));
+            document.querySelectorAll('.ttt-level').forEach(b => b.classList.toggle('on', b.dataset.level === ttt.level));
+            document.getElementById('tttLevels').classList.toggle('hidden', ttt.mode !== 'app');
+        }
+
+        function tttStatus(text) { tttStatusEl.textContent = text; }
+
+        function tttTurnText() {
+            if (ttt.mode === 'app') return ttt.turn === 'X' ? 'Te toca: ❌' : '🤖 La app está pensando...';
+            return `Turno de: ${markName(ttt.turn)}`;
+        }
+
+        function tttFinish(w) {
+            ttt.over = true;
+            const sc = ttt.score[ttt.mode];
+            if (w.mark === 'empate') {
+                sc.empate++;
+                tttStatus('🤝 ¡Empate! Nadie gana esta vez.');
+                playTone([523.25, 523.25], 'triangle', 0.2);
+            } else if (ttt.mode === 'app') {
+                if (w.mark === 'X') {
+                    sc.yo++;
+                    tttStatus('🏆 ¡Ganaste! Le ganaste a la app.');
+                    playTone([523.25, 659.25, 783.99, 1046.5], 'sine', 0.22);
+                    updateParticleColor('#34d399');
+                } else {
+                    sc.app++;
+                    tttStatus('🤖 Ganó la app. ¡Inténtalo otra vez!');
+                    redFlash.classList.remove('flash');
+                    void redFlash.offsetWidth;
+                    redFlash.classList.add('flash');
+                    playTone([196, 146.83], 'square', 0.3);
+                }
+            } else {
+                sc[w.mark]++;
+                tttStatus(`🏆 ¡Ganó ${markName(w.mark)}!`);
+                playTone([523.25, 659.25, 783.99, 1046.5], 'sine', 0.22);
+                updateParticleColor('#34d399');
+            }
+            tttRender();
+            saveState();
+            setTimeout(() => generateBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 900);
+        }
+
+        function tttPlace(i) {
+            ttt.board[i] = ttt.turn;
+            playTone([ttt.turn === 'X' ? 659.25 : 523.25], 'sine', 0.12);
+            const w = tttWinner(ttt.board);
+            if (w) { tttFinish(w); return true; }
+            ttt.turn = ttt.turn === 'X' ? 'O' : 'X';
+            tttStatus(tttTurnText());
+            return false;
+        }
+
+        function tttAppTurn() {
+            ttt.busy = true;
+            tttRender();
+            setTimeout(() => {
+                ttt.busy = false;
+                if (!ttt.over) tttPlace(tttAppMove());
+                tttRender();
+            }, 550);
+        }
+
+        function tttHumanMove(i) {
+            if (ttt.over || ttt.busy || ttt.board[i]) return;
+            if (ttt.mode === 'app' && ttt.turn !== 'X') return;
+            const ended = tttPlace(i);
+            tttRender();
+            if (!ended && ttt.mode === 'app') tttAppTurn();
+        }
+
+        function tttNewGame() {
+            tttStarted = true;
+            ttt.board = Array(9).fill('');
+            ttt.over = false;
+            ttt.busy = false;
+            ttt.turn = ttt.starter;
+            ttt.starter = ttt.starter === 'X' ? 'O' : 'X'; // la próxima empieza el otro
+            updateParticleColor(document.documentElement.style.getPropertyValue('--accent-dot') || '#e879f9');
+            if (ttt.mode === 'app' && ttt.turn === 'O') {
+                tttStatus('🤖 Empieza la app...');
+                tttAppTurn();
+            } else {
+                tttStatus(ttt.mode === 'app' ? 'Empiezas tú: ❌' : `Empieza: ${markName(ttt.turn)}`);
+                tttRender();
+            }
+        }
+
+        document.querySelectorAll('.ttt-mode').forEach(b => b.addEventListener('click', () => {
+            if (ttt.mode === b.dataset.mode) return;
+            ttt.mode = b.dataset.mode;
+            ttt.starter = 'X';
+            saveState();
+            tttNewGame();
+        }));
+        document.querySelectorAll('.ttt-level').forEach(b => b.addEventListener('click', () => {
+            if (ttt.level === b.dataset.level) return;
+            ttt.level = b.dataset.level;
+            ttt.starter = 'X';
+            saveState();
+            showToast(`Nivel: ${b.textContent.trim()}`);
+            tttNewGame();
+        }));
+        tttRender();
+
+        // ==========================================
         // 5. EVENTOS DE INTERFAZ Y TECLADO
         // ==========================================
         themeButtons.forEach(btn => {
@@ -1511,6 +1747,11 @@
                 btn.classList.remove('bg-white/10');
                 btn.classList.add('bg-white', 'text-slate-950');
                 currentCategory = btn.dataset.cat;
+                const isGame = currentCategory === 'gato';
+                resultBox.classList.toggle('hidden', isGame);
+                document.getElementById('tttPanel').classList.toggle('hidden', !isGame);
+                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : '✨ Invocar Aleatoriedad';
+                if (isGame && !tttStarted) tttNewGame();
                 updateRemaining();
             });
         });
@@ -1526,6 +1767,10 @@
         });
 
         copyBtn.addEventListener('click', () => {
+            if (currentCategory === 'gato') {
+                copyToClipboard(`⭕❌ Tic Tac Toe en el Oráculo del Caos — ${document.getElementById('tttScore').innerText.replace(/\n/g, ' ')}`, '¡Marcador copiado!');
+                return;
+            }
             let formattedText = `${resultEmoji.textContent} [${resultCategory.textContent}]: ${resultText.textContent}`;
             if (currentQuiz) {
                 formattedText += '\n' + currentQuiz.shuffled.map((o, i) => `${'ABCD'[i]}) ${o}`).join('\n');
@@ -1619,6 +1864,7 @@
             // Contadores de cada categoría según la base de datos real
             catButtons.forEach(btn => {
                 const c = btn.dataset.cat;
+                if (c !== 'todo' && !database[c]) return;
                 const n = c === 'todo'
                     ? Object.values(database).reduce((a, arr) => a + arr.length, 0)
                     : database[c].length;
