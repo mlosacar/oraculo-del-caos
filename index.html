@@ -160,8 +160,7 @@
             animation: autoSpin 2.5s linear infinite;
         }
         @keyframes autoSpin { from { transform: scale(1.1) rotate(0deg); } to { transform: scale(1.1) rotate(360deg); } }
-        body.auto-colors { transition: background-color 2s ease; }
-        body.auto-colors .glass-card { transition: background 2s ease; }
+        body.auto-colors, body.auto-colors .glass-card, body.auto-colors .btn-accent { transition: none !important; }
     </style>
 </head>
 <body class="text-white min-h-screen flex flex-col items-center justify-center p-4 relative">
@@ -2278,27 +2277,72 @@
         // ==========================================
         // Colores automáticos: el app va cambiando de tema sola
         const autoThemeBtn = document.getElementById('autoThemeBtn');
-        let autoThemeTimer = null;
+        let autoThemeTimer = null;      // id de requestAnimationFrame
+        const AUTO_STEP_MS = 2000;      // tiempo para pasar de un color al siguiente
+        let autoStart = 0, autoStartIndex = 0, autoLastPaint = 0;
+        function toRGBA(c) {
+            if (c[0] === '#') {
+                const n = parseInt(c.slice(1), 16);
+                return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
+            }
+            const m = c.match(/[\d.]+/g).map(Number);
+            return [m[0], m[1], m[2], m[3] ?? 1];
+        }
+        function mixColor(c1, c2, t) {
+            const a = toRGBA(c1), b = toRGBA(c2);
+            const v = a.map((x, i) => x + (b[i] - x) * t);
+            return `rgba(${Math.round(v[0])}, ${Math.round(v[1])}, ${Math.round(v[2])}, ${v[3].toFixed(3)})`;
+        }
+        function autoThemeFrame(now) {
+            autoThemeTimer = requestAnimationFrame(autoThemeFrame);
+            if (now - autoLastPaint < 33) return; // ~30 cuadros por segundo, cuida la batería
+            autoLastPaint = now;
+            const keys = Object.keys(uiThemes);
+            const pos = autoStartIndex + (now - autoStart) / AUTO_STEP_MS;
+            const i = Math.floor(pos) % keys.length;
+            const j = (i + 1) % keys.length;
+            const f = pos - Math.floor(pos);
+            const t = f * f * (3 - 2 * f); // suavizado
+            const A = uiThemes[keys[i]], B = uiThemes[keys[j]];
+            const root = document.documentElement;
+            const bg = mixColor(A.bg, B.bg, t);
+            root.style.setProperty('--bg-main', bg);
+            root.style.setProperty('--card-bg', mixColor(A.card, B.card, t));
+            root.style.setProperty('--accent-from', mixColor(A.from, B.from, t));
+            root.style.setProperty('--accent-to', mixColor(A.to, B.to, t));
+            root.style.setProperty('--accent-text', mixColor(A.text, B.text, t));
+            const dot = mixColor(A.dot, B.dot, t);
+            root.style.setProperty('--accent-dot', dot);
+            statusDot.style.backgroundColor = dot;
+            particleColor = dot;
+            const nearest = keys[t < 0.5 ? i : j];
+            if (nearest !== currentTheme) {
+                currentTheme = nearest;
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', uiThemes[nearest].bg);
+                themeButtons.forEach(btn => {
+                    const on = btn.dataset.theme === nearest;
+                    btn.classList.toggle('ring-2', on); btn.classList.toggle('ring-white', on);
+                    btn.classList.toggle('scale-110', on); btn.classList.toggle('opacity-70', !on);
+                });
+            }
+        }
         function startAutoTheme(silent) {
             autoTheme = true;
             autoThemeBtn.classList.add('on');
             document.body.classList.add('auto-colors');
-            clearInterval(autoThemeTimer);
-            const keys = Object.keys(uiThemes);
-            const nextTheme = () => {
-                const i = keys.indexOf(currentTheme);
-                applyInterfaceTheme(keys[(i + 1) % keys.length], true);
-            };
-            if (!silent) nextTheme();
-            autoThemeTimer = setInterval(nextTheme, 4000);
+            cancelAnimationFrame(autoThemeTimer);
+            autoStartIndex = Math.max(0, Object.keys(uiThemes).indexOf(currentTheme));
+            autoStart = performance.now();
+            autoThemeTimer = requestAnimationFrame(autoThemeFrame);
             if (!silent) { showToast('🌈 Colores automáticos activados'); saveState(); }
         }
         function stopAutoTheme(silent) {
             autoTheme = false;
-            clearInterval(autoThemeTimer);
+            cancelAnimationFrame(autoThemeTimer);
             autoThemeTimer = null;
             autoThemeBtn.classList.remove('on');
             document.body.classList.remove('auto-colors');
+            applyInterfaceTheme(currentTheme, true);
             if (!silent) { showToast('Colores automáticos desactivados'); saveState(); }
         }
         autoThemeBtn.addEventListener('click', () => {
