@@ -115,6 +115,40 @@
         @keyframes markIn { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         .ttt-mark { animation: markIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         .seg-btn.on { background: #fff; color: #020617; }
+
+        /* ===== Bordes blancos delgados para dar relieve ===== */
+        .glass-card {
+            border: 1px solid rgba(255, 255, 255, 0.45) !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+        #statusBadge,
+        #soundToggle,
+        .theme-picker,
+        .cat-btn,
+        #resultBox,
+        #tttPanel,
+        #copyBtn,
+        .seg-btn,
+        .ttt-cell,
+        #colorHex,
+        .quiz-opt:not(.border-emerald-300):not(.border-red-300) {
+            border: 1px solid rgba(255, 255, 255, 0.55) !important;
+        }
+        #generateBtn {
+            border: 1px solid rgba(255, 255, 255, 0.75) !important;
+            box-shadow: 0 8px 24px -6px var(--accent-from), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .cat-btn, #copyBtn, .quiz-opt, .seg-btn, #soundToggle {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+        #resultBox, #tttPanel {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+        .cat-btn.bg-white, .seg-btn.on { border-color: #ffffff !important; }
+        .quiz-opt.border-emerald-300 { border: 1px solid #6ee7b7 !important; }
+        .quiz-opt.border-red-300 { border: 1px solid #fca5a5 !important; }
+        .ttt-cell.win { border: 1px solid rgba(110, 231, 183, 0.95) !important; }
+        .theme-btn { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: 0; }
     </style>
 </head>
 <body class="text-white min-h-screen flex flex-col items-center justify-center p-4 relative">
@@ -134,7 +168,7 @@
             
             <div class="flex items-center gap-1.5">
                 <!-- Selector rápido de tema de interfaz -->
-                <div class="flex items-center gap-1 bg-white/10 px-2 py-1.5 rounded-full border border-white/10" title="Cambiar tema de interfaz">
+                <div class="theme-picker flex items-center gap-1 bg-white/10 px-2 py-1.5 rounded-full border border-white/10" title="Cambiar tema de interfaz">
                     <button data-theme="cosmic" aria-label="Tema Cósmico" class="theme-btn w-4 h-4 rounded-full bg-fuchsia-500 ring-2 ring-white scale-110 transition cursor-pointer"></button>
                     <button data-theme="emerald" aria-label="Tema Esmeralda" class="theme-btn w-4 h-4 rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="ocean" aria-label="Tema Océano" class="theme-btn w-4 h-4 rounded-full bg-cyan-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
