@@ -149,6 +149,19 @@
         .quiz-opt.border-red-300 { border: 1px solid #fca5a5 !important; }
         .ttt-cell.win { border: 1px solid rgba(110, 231, 183, 0.95) !important; }
         .theme-btn { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: 0; }
+        /* Botón arcoíris: colores automáticos */
+        .auto-theme-btn {
+            background: conic-gradient(#d946ef, #10b981, #06b6d4, #f59e0b, #f43f5e, #d946ef);
+            outline: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .auto-theme-btn.on {
+            opacity: 1;
+            box-shadow: 0 0 0 2px #ffffff;
+            animation: autoSpin 2.5s linear infinite;
+        }
+        @keyframes autoSpin { from { transform: scale(1.1) rotate(0deg); } to { transform: scale(1.1) rotate(360deg); } }
+        body.auto-colors { transition: background-color 2s ease; }
+        body.auto-colors .glass-card { transition: background 2s ease; }
     </style>
 </head>
 <body class="text-white min-h-screen flex flex-col items-center justify-center p-4 relative">
@@ -157,23 +170,24 @@
     <canvas id="particleCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
 
     <!-- Contenedor Principal (Tarjeta Glassmorphism) -->
-    <main class="relative z-10 w-full max-w-lg glass-card rounded-3xl p-6 sm:p-8 text-center animate-float">
+    <main class="relative z-10 w-full max-w-lg glass-card rounded-3xl p-5 sm:p-8 text-center animate-float">
         
         <!-- Encabezado superior: Etiqueta de estado, selector de tema y control de sonido -->
         <div class="flex items-center justify-between mb-6 gap-2">
-            <div id="statusBadge" style="color: var(--accent-text);" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold tracking-wider uppercase border border-white/10">
+            <div id="statusBadge" style="color: var(--accent-text);" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 text-[11px] sm:text-xs font-semibold tracking-wider uppercase border border-white/10">
                 <span id="statusDot" style="background-color: var(--accent-dot);" class="w-2 h-2 rounded-full animate-ping"></span>
                 <span>Oráculo <span id="badgeCount">596</span> Invocaciones</span>
             </div>
             
             <div class="flex items-center gap-1.5">
                 <!-- Selector rápido de tema de interfaz -->
-                <div class="theme-picker flex items-center gap-1 bg-white/10 px-2 py-1.5 rounded-full border border-white/10" title="Cambiar tema de interfaz">
+                <div class="theme-picker flex items-center gap-1 bg-white/10 px-1.5 py-1.5 rounded-full border border-white/10" title="Cambiar tema de interfaz">
                     <button data-theme="cosmic" aria-label="Tema Cósmico" class="theme-btn w-4 h-4 rounded-full bg-fuchsia-500 ring-2 ring-white scale-110 transition cursor-pointer"></button>
                     <button data-theme="emerald" aria-label="Tema Esmeralda" class="theme-btn w-4 h-4 rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="ocean" aria-label="Tema Océano" class="theme-btn w-4 h-4 rounded-full bg-cyan-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="solar" aria-label="Tema Solar" class="theme-btn w-4 h-4 rounded-full bg-amber-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="crimson" aria-label="Tema Carmesí" class="theme-btn w-4 h-4 rounded-full bg-rose-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button id="autoThemeBtn" aria-label="Colores automáticos" title="Colores automáticos" class="auto-theme-btn w-4 h-4 rounded-full opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                 </div>
 
                 <button id="soundToggle" aria-label="Alternar sonido" class="p-2 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 transition text-sm cursor-pointer">
@@ -1592,11 +1606,12 @@
         // Guardar progreso en el teléfono
         const STORE_KEY = 'oraculo-del-caos-v1';
         let currentTheme = 'cosmic';
+        let autoTheme = false;
         function saveState() {
             try {
                 const seen = {};
                 Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
-                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
             } catch (e) {}
         }
         function loadState() {
@@ -1607,6 +1622,7 @@
                 invocationCount = d.invocationCount || 0;
                 soundEnabled = d.soundEnabled !== false;
                 currentTheme = d.currentTheme || 'cosmic';
+                autoTheme = d.autoTheme === true;
                 triviaCorrect = d.triviaCorrect || 0;
                 triviaAnswered = d.triviaAnswered || 0;
                 if (d.ttt) pendingTtt = d.ttt;
@@ -2260,8 +2276,38 @@
         // ==========================================
         // 5. EVENTOS DE INTERFAZ Y TECLADO
         // ==========================================
+        // Colores automáticos: el app va cambiando de tema sola
+        const autoThemeBtn = document.getElementById('autoThemeBtn');
+        let autoThemeTimer = null;
+        function startAutoTheme(silent) {
+            autoTheme = true;
+            autoThemeBtn.classList.add('on');
+            document.body.classList.add('auto-colors');
+            clearInterval(autoThemeTimer);
+            const keys = Object.keys(uiThemes);
+            const nextTheme = () => {
+                const i = keys.indexOf(currentTheme);
+                applyInterfaceTheme(keys[(i + 1) % keys.length], true);
+            };
+            if (!silent) nextTheme();
+            autoThemeTimer = setInterval(nextTheme, 4000);
+            if (!silent) { showToast('🌈 Colores automáticos activados'); saveState(); }
+        }
+        function stopAutoTheme(silent) {
+            autoTheme = false;
+            clearInterval(autoThemeTimer);
+            autoThemeTimer = null;
+            autoThemeBtn.classList.remove('on');
+            document.body.classList.remove('auto-colors');
+            if (!silent) { showToast('Colores automáticos desactivados'); saveState(); }
+        }
+        autoThemeBtn.addEventListener('click', () => {
+            autoTheme ? stopAutoTheme() : startAutoTheme();
+        });
+
         themeButtons.forEach(btn => {
             btn.addEventListener('click', () => {
+                if (autoTheme) stopAutoTheme(true);
                 applyInterfaceTheme(btn.dataset.theme);
             });
         });
@@ -2414,6 +2460,7 @@
             document.title = `Oráculo del Caos - ${totalItems} Invocaciones`;
             soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
             if (currentTheme !== 'cosmic') applyInterfaceTheme(currentTheme, true);
+            if (autoTheme) startAutoTheme(true);
             updateRemaining();
             animateParticles();
         };
