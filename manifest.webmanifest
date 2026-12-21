@@ -1,7 +1,7 @@
 {
   "name": "Oráculo del Caos",
   "short_name": "Oráculo",
-  "description": "Retos, inventos, datos y arte al azar, sin repetir.",
+  "description": "Retos, inventos, datos, arte y Lego al azar, sin repetir.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
