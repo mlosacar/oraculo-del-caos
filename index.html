@@ -239,11 +239,9 @@
         <!-- Caja de Resultados -->
         <div id="resultBox" class="min-h-[185px] flex flex-col items-center justify-center p-4 rounded-2xl bg-black/30 mb-4 transition-colors">
             <span id="resultEmoji" class="text-5xl mb-3 select-none">🔮</span>
-            <p id="resultCategory" style="color: var(--accent-dot);" class="text-sm font-semibold mb-1.5">
-                Esperando invocación
-            </p>
+            <p id="resultCategory" style="color: var(--accent-dot);" class="hidden text-sm font-semibold mb-1.5"></p>
             <h2 id="resultText" class="text-base sm:text-lg font-medium leading-relaxed select-text">
-                El universo está listo. ¿Qué descubrirás hoy?
+                Esperando invocación
             </h2>
 
             <!-- Opciones de la trivia -->
@@ -2164,6 +2162,7 @@
                 // Actualizar interfaz
                 resultEmoji.textContent = selectedItem.emoji;
                 resultCategory.textContent = getCategoryLabel(targetCategory);
+                resultCategory.classList.remove('hidden');
                 resultCategory.style.color = currentColor;
                 statusDot.style.backgroundColor = currentColor;
                 resultText.textContent = selectedItem.text;
@@ -2608,6 +2607,7 @@
                 copyToClipboard(`⭕❌ Tic Tac Toe en el Oráculo del Caos — ${document.getElementById('tttScore').innerText.replace(/\n/g, ' ')}`, '¡Marcador copiado!');
                 return;
             }
+            if (!resultCategory.textContent) { showToast('Primero invoca algo'); return; }
             let formattedText = `${resultEmoji.textContent} [${resultCategory.textContent}]: ${resultText.textContent}`;
             if (currentQuiz) {
                 formattedText += '\n' + currentQuiz.shuffled.map((o, i) => `${'ABCD'[i]}) ${o}`).join('\n');
