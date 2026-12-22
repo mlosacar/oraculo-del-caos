@@ -61,15 +61,6 @@
             filter: brightness(1.12);
         }
 
-        /* Animación de flotación suave para la tarjeta principal */
-        @keyframes float {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-6px); }
-        }
-        .animate-float {
-            animation: float 5s ease-in-out infinite;
-        }
-
         /* Animación de aparición al invocar un nuevo resultado */
         @keyframes popIn {
             0% { opacity: 0; transform: scale(0.92) translateY(8px); }
@@ -116,34 +107,32 @@
         .ttt-mark { animation: markIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         .seg-btn.on { background: #fff; color: #020617; }
 
-        /* ===== Bordes blancos delgados para dar relieve ===== */
+        /* ===== Bordes blancos delgados, sin sombras extra ===== */
         .glass-card {
-            border: 1px solid rgba(255, 255, 255, 0.45) !important;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+            box-shadow: none;
         }
-        #statusBadge,
-        #soundToggle,
-        .theme-picker,
         .cat-btn,
         #resultBox,
         #tttPanel,
         #copyBtn,
         .seg-btn,
         .ttt-cell,
-        #colorHex,
         .quiz-opt:not(.border-emerald-300):not(.border-red-300) {
-            border: 1px solid rgba(255, 255, 255, 0.55) !important;
+            border: 1px solid rgba(255, 255, 255, 0.4) !important;
         }
-        #generateBtn {
-            border: 1px solid rgba(255, 255, 255, 0.75) !important;
-            box-shadow: 0 8px 24px -6px var(--accent-from), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        #generateBtn { border: 1px solid rgba(255, 255, 255, 0.6) !important; }
+
+        /* Categorías en cuadrícula: dibujo, nombre y cantidad */
+        .cat-btn {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 0.5rem 0.125rem;
+            border-radius: 0.875rem;
+            line-height: 1.25;
         }
-        .cat-btn, #copyBtn, .quiz-opt, .seg-btn, #soundToggle {
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.35);
-        }
-        #resultBox, #tttPanel {
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.35);
-        }
+        .cat-icon { font-size: 1.25rem; line-height: 1.5rem; }
+        .cat-name { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+        .cat-count { font-size: 0.6875rem; opacity: 0.7; }
         .cat-btn.bg-white, .seg-btn.on { border-color: #ffffff !important; }
         .quiz-opt.border-emerald-300 { border: 1px solid #6ee7b7 !important; }
         .quiz-opt.border-red-300 { border: 1px solid #fca5a5 !important; }
@@ -169,72 +158,88 @@
     <canvas id="particleCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
 
     <!-- Contenedor Principal (Tarjeta Glassmorphism) -->
-    <main class="relative z-10 w-full max-w-lg glass-card rounded-3xl p-5 sm:p-8 text-center animate-float">
+    <main class="relative z-10 w-full max-w-lg glass-card rounded-3xl p-5 sm:p-8 text-center">
         
         <!-- Encabezado superior: Etiqueta de estado, selector de tema y control de sonido -->
         <div class="flex items-center justify-between mb-6 gap-2">
-            <div id="statusBadge" style="color: var(--accent-text);" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 text-[11px] sm:text-xs font-semibold tracking-wider uppercase border border-white/10">
-                <span id="statusDot" style="background-color: var(--accent-dot);" class="w-2 h-2 rounded-full animate-ping"></span>
-                <span>Oráculo <span id="badgeCount">596</span> Invocaciones</span>
+            <div id="statusBadge" class="text-left leading-tight">
+                <div style="color: var(--accent-text);" class="flex items-center gap-1.5 text-base font-bold">
+                    <span id="badgeCount">596</span>
+                    <span id="statusDot" style="background-color: var(--accent-dot);" class="w-1.5 h-1.5 rounded-full"></span>
+                </div>
+                <div class="text-[11px] text-white/70">invocaciones</div>
             </div>
-            
-            <div class="flex items-center gap-1.5">
+
+            <div class="flex items-center gap-2">
                 <!-- Selector rápido de tema de interfaz -->
-                <div class="theme-picker flex items-center gap-1 bg-white/10 px-1.5 py-1.5 rounded-full border border-white/10" title="Cambiar tema de interfaz">
-                    <button data-theme="cosmic" aria-label="Tema Cósmico" class="theme-btn w-4 h-4 rounded-full bg-fuchsia-500 ring-2 ring-white scale-110 transition cursor-pointer"></button>
-                    <button data-theme="emerald" aria-label="Tema Esmeralda" class="theme-btn w-4 h-4 rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
-                    <button data-theme="ocean" aria-label="Tema Océano" class="theme-btn w-4 h-4 rounded-full bg-cyan-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
-                    <button data-theme="solar" aria-label="Tema Solar" class="theme-btn w-4 h-4 rounded-full bg-amber-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
-                    <button data-theme="crimson" aria-label="Tema Carmesí" class="theme-btn w-4 h-4 rounded-full bg-rose-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
-                    <button id="autoThemeBtn" aria-label="Colores automáticos" title="Colores automáticos" class="auto-theme-btn w-4 h-4 rounded-full opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                <div class="theme-picker flex items-center gap-2" title="Cambiar tema de interfaz">
+                    <button data-theme="cosmic" aria-label="Tema Cósmico" class="theme-btn w-[18px] h-[18px] rounded-full bg-fuchsia-500 ring-2 ring-white scale-110 transition cursor-pointer"></button>
+                    <button data-theme="emerald" aria-label="Tema Esmeralda" class="theme-btn w-[18px] h-[18px] rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="ocean" aria-label="Tema Océano" class="theme-btn w-[18px] h-[18px] rounded-full bg-cyan-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="solar" aria-label="Tema Solar" class="theme-btn w-[18px] h-[18px] rounded-full bg-amber-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="crimson" aria-label="Tema Carmesí" class="theme-btn w-[18px] h-[18px] rounded-full bg-rose-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button id="autoThemeBtn" aria-label="Colores automáticos" title="Colores automáticos" class="auto-theme-btn w-[18px] h-[18px] rounded-full opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                 </div>
 
-                <button id="soundToggle" aria-label="Alternar sonido" class="p-2 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 transition text-sm cursor-pointer">
+                <button id="soundToggle" aria-label="Alternar sonido" class="p-2 -mr-2 active:scale-90 transition text-lg leading-none cursor-pointer">
                     🔊
                 </button>
             </div>
         </div>
 
-        <!-- Título y Subtítulo -->
-        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent mb-2">
+        <!-- Título -->
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-4">
             Oráculo del Caos
         </h1>
-        <p class="text-slate-400 text-xs sm:text-sm mb-6">
-            <span id="totalCount">596</span> retos, inventos, datos, arte, Lego y preguntas. Sin repetir hasta completarlos todos.
-        </p>
 
         <!-- Selector de Categorías -->
-        <div class="flex flex-wrap justify-center gap-2 mb-6" id="categoryButtons">
-            <button data-cat="todo" class="cat-btn active px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-950 transition cursor-pointer">
-                🎲 Todo (596)
+        <div class="grid grid-cols-4 gap-2 mb-4" id="categoryButtons">
+            <button data-cat="todo" class="cat-btn active bg-white text-slate-950 transition cursor-pointer">
+                <span class="cat-icon">🎲</span>
+                <span class="cat-name">Todo</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="reto" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                ⚡ Retos (120)
+            <button data-cat="reto" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">⚡</span>
+                <span class="cat-name">Retos</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="idea" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                💡 Inventos (80)
+            <button data-cat="idea" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">💡</span>
+                <span class="cat-name">Inventos</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="dato" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                🧠 Datos (100)
+            <button data-cat="dato" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">🧠</span>
+                <span class="cat-name">Datos</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="arte" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                🎨 Arte (95)
+            <button data-cat="arte" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">🎨</span>
+                <span class="cat-name">Arte</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="lego" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                🧱 Lego (200)
+            <button data-cat="lego" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">🧱</span>
+                <span class="cat-name">Lego</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="trivia" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                ❓ Trivia (150)
+            <button data-cat="trivia" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">❓</span>
+                <span class="cat-name">Trivia</span>
+                <span class="cat-count"></span>
             </button>
-            <button data-cat="gato" class="cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 transition cursor-pointer">
-                ⭕ Tic Tac Toe
+            <button data-cat="gato" class="cat-btn bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">⭕</span>
+                <span class="cat-name">Tic Tac Toe</span>
+                <span class="cat-count">juego</span>
             </button>
         </div>
 
         <!-- Caja de Resultados -->
-        <div id="resultBox" class="min-h-[185px] flex flex-col items-center justify-center p-5 rounded-2xl bg-black/40 border border-white/10 mb-6 transition-colors">
+        <div id="resultBox" class="min-h-[185px] flex flex-col items-center justify-center p-4 rounded-2xl bg-black/30 mb-4 transition-colors">
             <span id="resultEmoji" class="text-5xl mb-3 select-none">🔮</span>
-            <p id="resultCategory" style="color: var(--accent-dot);" class="text-xs font-bold uppercase tracking-widest mb-1.5">
+            <p id="resultCategory" style="color: var(--accent-dot);" class="text-sm font-semibold mb-1.5">
                 Esperando invocación
             </p>
             <h2 id="resultText" class="text-base sm:text-lg font-medium leading-relaxed select-text">
@@ -246,17 +251,16 @@
             <p id="quizFeedback" class="hidden mt-3 text-sm font-bold"></p>
             
             <!-- Paleta de color generada dinámicamente -->
-            <div id="colorPalette" class="hidden flex items-center gap-2.5 mt-4 pt-3 border-t border-white/10 w-full justify-center">
-                <span class="text-xs text-slate-400">Vibra cromática:</span>
-                <div id="colorSwatch" class="w-5 h-5 rounded-full border border-white/40 shadow-sm"></div>
-                <button id="colorHex" title="Clic para copiar color" class="text-xs font-mono bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg transition cursor-pointer">
+            <div id="colorPalette" class="hidden flex items-center gap-2 mt-3 w-full justify-center">
+                <div id="colorSwatch" class="w-4 h-4 rounded-full border border-white/40"></div>
+                <button id="colorHex" title="Vibra cromática: toca para copiar el color" class="text-xs font-mono text-white/70 py-1 cursor-pointer">
                     #FFFFFF
                 </button>
             </div>
         </div>
 
         <!-- Juego de Tic Tac Toe -->
-        <div id="tttPanel" class="hidden p-4 rounded-2xl bg-black/40 border border-white/10 mb-6">
+        <div id="tttPanel" class="hidden p-4 rounded-2xl bg-black/30 mb-4">
             <div class="flex justify-center gap-1 mb-2 text-xs font-semibold">
                 <button data-mode="app" class="seg-btn ttt-mode on px-3 py-1.5 rounded-full bg-white/10 cursor-pointer">🤖 Contra la app</button>
                 <button data-mode="2p" class="seg-btn ttt-mode px-3 py-1.5 rounded-full bg-white/10 cursor-pointer">👥 Dos personas</button>
@@ -272,17 +276,17 @@
         </div>
 
         <!-- Botones de Acción Principal -->
-        <div class="flex flex-col sm:flex-row gap-3 justify-center">
-            <button id="generateBtn" class="btn-accent flex-1 py-4 px-6 rounded-2xl font-bold text-white active:scale-95 transition shadow-lg flex items-center justify-center gap-2 cursor-pointer">
-                <span id="generateLabel">✨ Invocar Aleatoriedad</span>
+        <div class="flex gap-2">
+            <button id="generateBtn" class="btn-accent flex-1 py-4 px-6 rounded-2xl font-bold text-white active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                <span id="generateLabel">✨ Invocar</span>
             </button>
-            <button id="copyBtn" class="py-4 px-5 rounded-2xl font-semibold bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/10 cursor-pointer">
-                📋 Copiar
+            <button id="copyBtn" aria-label="Copiar" title="Copiar" class="py-4 px-5 rounded-2xl bg-white/10 active:scale-95 transition cursor-pointer">
+                📋
             </button>
         </div>
 
         <!-- Pie de tarjeta con estadísticas y atajos -->
-        <div class="mt-6 text-xs text-white/60 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
+        <div class="mt-4 text-xs text-white/70 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
             <span>Invocaciones: <strong id="counter" class="text-slate-300">0</strong></span>
             <span class="hidden sm:inline">•</span>
             <span class="hidden sm:inline">Atajo: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">Espacio</kbd></span>
@@ -2099,7 +2103,7 @@
             if (currentCategory === 'todo') {
                 const total = Object.values(database).reduce((acc, arr) => acc + arr.length, 0);
                 const seen = Object.values(seenItems).reduce((acc, set) => acc + set.size, 0);
-                remainingEl.textContent = `${total - seen} en total`;
+                remainingEl.textContent = `${total - seen}`;
             } else {
                 const rem = database[currentCategory].length - seenItems[currentCategory].size;
                 remainingEl.textContent = `${rem}`;
@@ -2583,7 +2587,7 @@
                 const isGame = currentCategory === 'gato';
                 resultBox.classList.toggle('hidden', isGame);
                 document.getElementById('tttPanel').classList.toggle('hidden', !isGame);
-                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : '✨ Invocar Aleatoriedad';
+                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : '✨ Invocar';
                 if (isGame && !tttStarted) tttNewGame();
                 updateRemaining();
             });
@@ -2701,12 +2705,11 @@
                 const n = c === 'todo'
                     ? Object.values(database).reduce((a, arr) => a + arr.length, 0)
                     : database[c].length;
-                btn.textContent = btn.textContent.replace(/\(\d+\)/, `(${n})`);
+                btn.querySelector('.cat-count').textContent = n;
             });
             counterEl.textContent = invocationCount;
             updateTriviaScore();
             const totalItems = Object.values(database).reduce((x, arr) => x + arr.length, 0);
-            document.getElementById('totalCount').textContent = totalItems;
             document.getElementById('badgeCount').textContent = totalItems;
             document.title = `Oráculo del Caos - ${totalItems} Invocaciones`;
             soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
