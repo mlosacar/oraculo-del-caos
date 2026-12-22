@@ -2758,7 +2758,27 @@
     </script>
     <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+            // Actualización automática: busca versión nueva al abrir y al volver a la app.
+            // Solo recarga si todavía no se ha tocado nada, para no interrumpir el juego.
+            const hadVersion = !!navigator.serviceWorker.controller;
+            let touched = false, newVersion = false;
+            const reloadIfReady = () => { if (newVersion && !touched) location.reload(); };
+            ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { touched = true; }, true));
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadVersion) return;
+                newVersion = true;
+                reloadIfReady();
+            });
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState !== 'visible') return;
+                        touched = false;
+                        reloadIfReady();
+                        reg.update().catch(() => {});
+                    });
+                }).catch(() => {});
+            });
         }
     </script>
 </body>
