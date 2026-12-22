@@ -116,6 +116,7 @@
         #resultBox,
         #tttPanel,
         #copyBtn,
+        #resetBtn,
         .seg-btn,
         .ttt-cell,
         .quiz-opt:not(.border-emerald-300):not(.border-red-300) {
@@ -293,6 +294,7 @@
             <span>•</span>
             <span>Trivia: <strong id="triviaScore" class="text-slate-300">0/0</strong></span>
         </div>
+        <button id="resetBtn" class="mt-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-white/80 active:scale-95 transition cursor-pointer">🔄 Empezar de cero</button>
     </main>
 
     <!-- Notificación flotante (Toast) en lugar de alert() -->
@@ -2615,6 +2617,41 @@
                 formattedText += ` (Vibra: ${currentColor})`;
             }
             copyToClipboard(formattedText, "¡Reto copiado al portapapeles!");
+        });
+
+        // Empezar de cero: pide un segundo toque para no borrar por accidente
+        const resetBtn = document.getElementById('resetBtn');
+        const startText = resultText.innerHTML;
+        let resetTimer = null;
+        function disarmReset() {
+            clearTimeout(resetTimer);
+            resetTimer = null;
+            resetBtn.textContent = '🔄 Empezar de cero';
+            resetBtn.classList.remove('bg-red-600');
+        }
+        resetBtn.addEventListener('click', () => {
+            if (!resetTimer) {
+                resetBtn.textContent = '⚠️ ¿Seguro? Toca otra vez';
+                resetBtn.classList.add('bg-red-600');
+                resetTimer = setTimeout(disarmReset, 4000);
+                return;
+            }
+            disarmReset();
+            Object.values(seenItems).forEach(set => set.clear());
+            invocationCount = 0;
+            triviaCorrect = 0;
+            triviaAnswered = 0;
+            counterEl.textContent = 0;
+            updateTriviaScore();
+            updateRemaining();
+            renderQuiz(null);
+            resultEmoji.textContent = '🔮';
+            resultCategory.textContent = '';
+            resultCategory.classList.add('hidden');
+            resultText.innerHTML = startText;
+            colorPalette.classList.add('hidden');
+            saveState();
+            showToast('🔄 ¡Listo! Empiezas de cero');
         });
 
         colorHex.addEventListener('click', () => {
