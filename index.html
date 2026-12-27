@@ -141,7 +141,7 @@
         .theme-btn { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: 0; }
         /* Botón arcoíris: colores automáticos */
         .auto-theme-btn {
-            background: conic-gradient(#d946ef, #10b981, #06b6d4, #f59e0b, #f43f5e, #d946ef);
+            background: conic-gradient(#d946ef, #10b981, #06b6d4, #f59e0b, #d4f01c, #f43f5e, #d946ef);
             outline: 1px solid rgba(255, 255, 255, 0.6);
         }
         .auto-theme-btn.on {
@@ -178,6 +178,7 @@
                     <button data-theme="emerald" aria-label="Tema Esmeralda" class="theme-btn w-[18px] h-[18px] rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="ocean" aria-label="Tema Océano" class="theme-btn w-[18px] h-[18px] rounded-full bg-cyan-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="solar" aria-label="Tema Solar" class="theme-btn w-[18px] h-[18px] rounded-full bg-amber-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
+                    <button data-theme="lime" aria-label="Tema Lima" class="theme-btn w-[18px] h-[18px] rounded-full bg-[#d4f01c] opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button data-theme="crimson" aria-label="Tema Carmesí" class="theme-btn w-[18px] h-[18px] rounded-full bg-rose-500 opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                     <button id="autoThemeBtn" aria-label="Colores automáticos" title="Colores automáticos" class="auto-theme-btn w-[18px] h-[18px] rounded-full opacity-70 hover:opacity-100 transition cursor-pointer"></button>
                 </div>
@@ -1876,6 +1877,15 @@
                 to: '#ea580c',
                 text: '#fcd34d',
                 dot: '#fbbf24'
+            },
+            lime: {
+                name: 'Lima',
+                bg: '#6d8200',
+                card: 'rgba(122, 143, 0, 0.5)',
+                from: '#a9c400',
+                to: '#6f9400',
+                text: '#f0ff70',
+                dot: '#d4f01c'
             },
             crimson: {
                 name: 'Carmesí',

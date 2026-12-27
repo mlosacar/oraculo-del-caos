@@ -1,6 +1,6 @@
 # Oráculo del Caos
 
-Retos, inventos absurdos, datos curiosos, ideas de arte y de Lego al azar, sin repetir hasta verlos todos. Cinco temas de color, sonido y partículas.
+Retos, inventos absurdos, datos curiosos, ideas de arte y de Lego al azar, sin repetir hasta verlos todos. Seis temas de color, sonido y partículas.
 
 Abrir: https://mlosacar.github.io/oraculo-del-caos/
 
