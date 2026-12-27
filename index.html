@@ -1981,48 +1981,91 @@
         let audioCtx = null;
         const NOTE_FREQ = { C5: 523.25, E5: 659.25, G5: 783.99, B5: 987.77, D6: 1174.66 };
 
+        let audioSample = null;   // última lectura del reloj del audio
+        let resumeAskedAt = 0;    // desde cuándo se espera que despierte
+
+        function dropAudioCtx() {
+            const old = audioCtx;
+            audioCtx = null;
+            audioSample = null;
+            resumeAskedAt = 0;
+            try { if (old && old.state !== 'closed') old.close().catch(() => {}); } catch (e) {}
+        }
+
         function getAudioCtx() {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return null;
-            // Un contexto cerrado o "interrumpido" por iOS a veces no revive: se crea uno nuevo
-            if (audioCtx && (audioCtx.state === 'closed' || audioCtx.state === 'interrupted')) {
-                try { audioCtx.close(); } catch (e) {}
-                audioCtx = null;
-            }
+            if (audioCtx && audioCtx.state === 'closed') dropAudioCtx();
             if (!audioCtx) {
                 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
                 audioCtx = new AC();
             }
-            if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
             return audioCtx;
         }
 
-        // Desbloquea el audio en el primer toque (requisito de iPhone)
+        // En iPhone el audio puede decir "running" y estar congelado: su reloj no avanza
+        function audioIsStuck() {
+            if (!audioCtx) return false;
+            const now = performance.now();
+            if (audioCtx.state === 'interrupted') return true;
+            if (audioCtx.state !== 'running') {
+                audioSample = null;
+                return resumeAskedAt > 0 && now - resumeAskedAt > 800;
+            }
+            resumeAskedAt = 0;
+            const time = audioCtx.currentTime;
+            if (audioSample && time === audioSample.time) return now - audioSample.at > 250;
+            audioSample = { time, at: now };
+            return false;
+        }
+
+        // Vigila el reloj para que el siguiente toque ya sepa si se congeló
+        setInterval(audioIsStuck, 1000);
+
+        // Cada toque revisa el audio: lo crea, lo despierta o lo cambia por uno nuevo
         function unlockAudio() {
             if (!soundEnabled) return;
-            if (audioCtx && audioCtx.state === 'running') return;
-            const ctx = getAudioCtx();
-            if (!ctx) return;
             try {
-                const buf = ctx.createBuffer(1, 1, 22050);
+                if (audioIsStuck()) dropAudioCtx();
+                const ctx = getAudioCtx();
+                if (!ctx || ctx.state === 'running') return;
+                if (!resumeAskedAt) resumeAskedAt = performance.now();
+                ctx.resume().catch(() => {});
                 const src = ctx.createBufferSource();
-                src.buffer = buf;
+                src.buffer = ctx.createBuffer(1, 1, 22050);
                 src.connect(ctx.destination);
                 src.start(0);
-            } catch (e) {}
+            } catch (e) { dropAudioCtx(); }
         }
-        ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown'].forEach(ev =>
+        // Solo eventos que iPhone acepta como toque real para activar sonido
+        ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev =>
             document.addEventListener(ev, unlockAudio, { passive: true, capture: true })
         );
-        // Al volver a la app, despertar el audio
+        // Al salir de la app se suelta el audio; el siguiente toque crea uno nuevo
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') {
-                audioCtx.resume().catch(() => {});
+            if (document.visibilityState === 'hidden') dropAudioCtx();
+        });
+        window.addEventListener('pagehide', dropAudioCtx);
+
+        // Ejecuta play(ctx, inicio) cuando el audio ya está despierto de verdad
+        function whenAudioReady(play) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                if (ctx.state === 'running') { play(ctx, ctx.currentTime + 0.03); return; }
+                const asked = performance.now();
+                ctx.resume().then(() => {
+                    // Si tardó demasiado, mejor no sonar fuera de momento
+                    if (ctx === audioCtx && soundEnabled && performance.now() - asked < 1000) {
+                        play(ctx, ctx.currentTime + 0.06);
+                    }
+                }).catch(() => {});
+            } catch (e) {
+                console.warn("Audio no disponible:", e);
+                dropAudioCtx(); // reintentar con uno nuevo la próxima vez
             }
-        });
-        window.addEventListener('pageshow', () => {
-            if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
-        });
+        }
 
         function playNote(ctx, freq, when) {
             const osc = ctx.createOscillator();
@@ -2039,20 +2082,12 @@
         }
 
         function playMagicSound() {
-            if (!soundEnabled) return;
-            try {
-                const ctx = getAudioCtx();
-                if (!ctx) return;
-                const notes = Object.keys(NOTE_FREQ);
-                const n1 = notes[Math.floor(Math.random() * notes.length)];
-                const n2 = notes[Math.floor(Math.random() * notes.length)];
-                const t = ctx.currentTime + 0.02;
-                playNote(ctx, NOTE_FREQ[n1], t);
-                playNote(ctx, NOTE_FREQ[n2], t);
-            } catch (e) {
-                console.warn("Audio no disponible:", e);
-                audioCtx = null; // reintentar con un contexto nuevo la próxima vez
-            }
+            whenAudioReady((ctx, t) => {
+                const notes = Object.values(NOTE_FREQ);
+                for (let i = 0; i < 2; i++) {
+                    playNote(ctx, notes[Math.floor(Math.random() * notes.length)], t);
+                }
+            });
         }
 
         /**
@@ -2266,11 +2301,7 @@
         }
 
         function playTone(freqs, type, dur) {
-            if (!soundEnabled) return;
-            try {
-                const ctx = getAudioCtx();
-                if (!ctx) return;
-                let t = ctx.currentTime + 0.02;
+            whenAudioReady((ctx, t) => {
                 freqs.forEach(f => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
@@ -2284,7 +2315,7 @@
                     osc.stop(t + dur + 0.05);
                     t += dur * 0.6;
                 });
-            } catch (e) {}
+            });
         }
 
         function answerQuiz(btn, opt) {
