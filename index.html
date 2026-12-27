@@ -115,6 +115,8 @@
         .cat-btn,
         #resultBox,
         #tttPanel,
+        #autoPanel,
+        #autoDone,
         #copyBtn,
         #resetBtn,
         .seg-btn,
@@ -149,6 +151,17 @@
             box-shadow: 0 0 0 2px #ffffff;
             animation: autoSpin 2.5s linear infinite;
         }
+        /* Selección de colores del arcoíris */
+        .auto-color { display: flex; align-items: center; justify-content: center; height: 44px; cursor: pointer; }
+        .auto-color span {
+            display: flex; align-items: center; justify-content: center;
+            width: 34px; height: 34px; border-radius: 9999px;
+            font-size: 1rem; font-weight: 800; color: #020617;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .auto-color[aria-pressed="true"] span { border: 2px solid #ffffff; }
+        .auto-color[aria-pressed="false"] span { opacity: 0.35; transform: scale(0.8); }
         @keyframes autoSpin { from { transform: scale(1.1) rotate(0deg); } to { transform: scale(1.1) rotate(360deg); } }
         body.auto-colors, body.auto-colors .glass-card, body.auto-colors .btn-accent { transition: none !important; }
     </style>
@@ -187,6 +200,13 @@
                     🔊
                 </button>
             </div>
+        </div>
+
+        <!-- Elegir los colores del arcoíris (aparece al encenderlo) -->
+        <div id="autoPanel" class="hidden mb-5 p-3 rounded-2xl bg-black/30">
+            <p class="text-sm font-semibold mb-2">Elige los colores del arcoíris</p>
+            <div id="autoColors" class="grid grid-cols-6 gap-1 mb-2"></div>
+            <button id="autoDone" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-white/10 active:scale-95 transition cursor-pointer">Listo</button>
         </div>
 
         <!-- Título -->
@@ -1817,11 +1837,12 @@
         const STORE_KEY = 'oraculo-del-caos-v1';
         let currentTheme = 'cosmic';
         let autoTheme = false;
+        let autoColors = null; // colores elegidos para el arcoíris (null = todos)
         function saveState() {
             try {
                 const seen = {};
                 Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
-                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, autoColors, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
             } catch (e) {}
         }
         function loadState() {
@@ -1833,6 +1854,7 @@
                 soundEnabled = d.soundEnabled !== false;
                 currentTheme = d.currentTheme || 'cosmic';
                 autoTheme = d.autoTheme === true;
+                autoColors = Array.isArray(d.autoColors) ? d.autoColors : null;
                 triviaCorrect = d.triviaCorrect || 0;
                 triviaAnswered = d.triviaAnswered || 0;
                 if (d.ttt) pendingTtt = d.ttt;
@@ -2501,7 +2523,20 @@
         const autoThemeBtn = document.getElementById('autoThemeBtn');
         let autoThemeTimer = null;      // id de requestAnimationFrame
         const AUTO_STEP_MS = 2000;      // tiempo para pasar de un color al siguiente
-        let autoStart = 0, autoStartIndex = 0, autoLastPaint = 0;
+        let autoStart = 0, autoLastPaint = 0;
+        // Tramo actual: mezcla de autoFrom (colores) hacia el tema autoToKey
+        let autoFrom = null, autoFromKey = '', autoToKey = '', autoShown = null;
+        function autoSelected() {
+            const all = Object.keys(uiThemes);
+            const chosen = autoColors ? all.filter(k => autoColors.includes(k)) : all;
+            return chosen.length >= 2 ? chosen : all;
+        }
+        function autoNext(key) {
+            const all = Object.keys(uiThemes), chosen = autoSelected();
+            let i = all.indexOf(key);
+            do { i = (i + 1) % all.length; } while (!chosen.includes(all[i]));
+            return all[i];
+        }
         function toRGBA(c) {
             if (c[0] === '#') {
                 const n = parseInt(c.slice(1), 16);
@@ -2519,25 +2554,28 @@
             autoThemeTimer = requestAnimationFrame(autoThemeFrame);
             if (now - autoLastPaint < 33) return; // ~30 cuadros por segundo, cuida la batería
             autoLastPaint = now;
-            const keys = Object.keys(uiThemes);
-            const pos = autoStartIndex + (now - autoStart) / AUTO_STEP_MS;
-            const i = Math.floor(pos) % keys.length;
-            const j = (i + 1) % keys.length;
-            const f = pos - Math.floor(pos);
+            if (now - autoStart >= AUTO_STEP_MS) {
+                autoFrom = uiThemes[autoToKey];
+                autoFromKey = autoToKey;
+                autoToKey = autoNext(autoToKey);
+                // Conserva el ritmo; si la app estuvo en segundo plano, empieza el tramo de nuevo
+                autoStart = now - autoStart < AUTO_STEP_MS * 2 ? autoStart + AUTO_STEP_MS : now;
+            }
+            const f = Math.max(0, (now - autoStart) / AUTO_STEP_MS);
             const t = f * f * (3 - 2 * f); // suavizado
-            const A = uiThemes[keys[i]], B = uiThemes[keys[j]];
+            const A = autoFrom, B = uiThemes[autoToKey];
+            autoShown = {};
+            ['bg', 'card', 'from', 'to', 'text', 'dot'].forEach(k => { autoShown[k] = mixColor(A[k], B[k], t); });
             const root = document.documentElement;
-            const bg = mixColor(A.bg, B.bg, t);
-            root.style.setProperty('--bg-main', bg);
-            root.style.setProperty('--card-bg', mixColor(A.card, B.card, t));
-            root.style.setProperty('--accent-from', mixColor(A.from, B.from, t));
-            root.style.setProperty('--accent-to', mixColor(A.to, B.to, t));
-            root.style.setProperty('--accent-text', mixColor(A.text, B.text, t));
-            const dot = mixColor(A.dot, B.dot, t);
-            root.style.setProperty('--accent-dot', dot);
-            statusDot.style.backgroundColor = dot;
-            particleColor = dot;
-            const nearest = keys[t < 0.5 ? i : j];
+            root.style.setProperty('--bg-main', autoShown.bg);
+            root.style.setProperty('--card-bg', autoShown.card);
+            root.style.setProperty('--accent-from', autoShown.from);
+            root.style.setProperty('--accent-to', autoShown.to);
+            root.style.setProperty('--accent-text', autoShown.text);
+            root.style.setProperty('--accent-dot', autoShown.dot);
+            statusDot.style.backgroundColor = autoShown.dot;
+            particleColor = autoShown.dot;
+            const nearest = t < 0.5 ? autoFromKey : autoToKey;
             if (nearest !== currentTheme) {
                 currentTheme = nearest;
                 document.querySelector('meta[name="theme-color"]').setAttribute('content', uiThemes[nearest].bg);
@@ -2548,15 +2586,61 @@
                 });
             }
         }
+        // Panel para elegir los colores que se turnan
+        const autoPanel = document.getElementById('autoPanel');
+        const autoColorBtns = Object.keys(uiThemes).map(key => {
+            const b = document.createElement('button');
+            b.className = 'auto-color';
+            b.dataset.color = key;
+            b.setAttribute('aria-label', uiThemes[key].name);
+            const dot = document.createElement('span');
+            dot.style.backgroundColor = uiThemes[key].dot;
+            b.appendChild(dot);
+            b.addEventListener('click', () => toggleAutoColor(key));
+            document.getElementById('autoColors').appendChild(b);
+            return b;
+        });
+        function renderAutoColors() {
+            const chosen = autoSelected();
+            autoColorBtns.forEach(b => {
+                const on = chosen.includes(b.dataset.color);
+                b.setAttribute('aria-pressed', on);
+                b.firstChild.textContent = on ? '✓' : '';
+            });
+        }
+        function toggleAutoColor(key) {
+            const chosen = autoSelected();
+            if (chosen.includes(key)) {
+                if (chosen.length <= 2) { showToast('Deja al menos 2 colores'); return; }
+                autoColors = chosen.filter(k => k !== key);
+            } else {
+                autoColors = [...chosen, key];
+            }
+            // Si iba hacia un color que ya no está, sigue suave desde lo que se ve ahora
+            if (autoTheme && !autoSelected().includes(autoToKey)) {
+                autoFrom = autoShown || autoFrom;
+                autoFromKey = currentTheme;
+                autoToKey = autoNext(autoToKey);
+                autoStart = performance.now();
+            }
+            renderAutoColors();
+            saveState();
+        }
+        renderAutoColors();
+        document.getElementById('autoDone').addEventListener('click', () => autoPanel.classList.add('hidden'));
+
         function startAutoTheme(silent) {
             autoTheme = true;
             autoThemeBtn.classList.add('on');
             document.body.classList.add('auto-colors');
             cancelAnimationFrame(autoThemeTimer);
-            autoStartIndex = Math.max(0, Object.keys(uiThemes).indexOf(currentTheme));
+            if (!uiThemes[currentTheme]) currentTheme = 'cosmic';
+            autoFrom = uiThemes[currentTheme];
+            autoFromKey = currentTheme;
+            autoToKey = autoNext(currentTheme);
             autoStart = performance.now();
             autoThemeTimer = requestAnimationFrame(autoThemeFrame);
-            if (!silent) { showToast('🌈 Colores automáticos activados'); saveState(); }
+            if (!silent) { autoPanel.classList.remove('hidden'); saveState(); }
         }
         function stopAutoTheme(silent) {
             autoTheme = false;
@@ -2564,6 +2648,7 @@
             autoThemeTimer = null;
             autoThemeBtn.classList.remove('on');
             document.body.classList.remove('auto-colors');
+            autoPanel.classList.add('hidden');
             applyInterfaceTheme(currentTheme, true);
             if (!silent) { showToast('Colores automáticos desactivados'); saveState(); }
         }
