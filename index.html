@@ -1974,120 +1974,113 @@
         }
 
         /**
-         * Sonido mágico con Web Audio (sin librerías externas).
-         * Pensado para iPhone: suena aunque esté en modo silencio,
-         * y se recupera si la app pasa a segundo plano.
+         * Sonidos como audios normales (WAV creados aquí mismo, sin archivos).
+         * En iPhone el audio en vivo (Web Audio) se queda mudo al volver a la app;
+         * los reproductores <audio> no dependen de eso.
          */
-        let audioCtx = null;
         const NOTE_FREQ = { C5: 523.25, E5: 659.25, G5: 783.99, B5: 987.77, D6: 1174.66 };
+        const SOUND_RATE = 22050;
+        const soundUrls = {};   // sonidos ya creados
+        let players = [];
+        let nextPlayer = 0;
 
-        let audioSample = null;   // última lectura del reloj del audio
-        let resumeAskedAt = 0;    // desde cuándo se espera que despierte
-
-        function dropAudioCtx() {
-            const old = audioCtx;
-            audioCtx = null;
-            audioSample = null;
-            resumeAskedAt = 0;
-            try { if (old && old.state !== 'closed') old.close().catch(() => {}); } catch (e) {}
+        // notes: [{ freq, start, dur, type, vol }]
+        function soundUrl(key, notes) {
+            if (soundUrls[key]) return soundUrls[key];
+            const LEAD = 0.03; // pequeño silencio para que no se corte el inicio
+            const total = Math.max(...notes.map(n => n.start + n.dur)) + LEAD + 0.05;
+            const len = Math.ceil(total * SOUND_RATE);
+            const mix = new Float32Array(len);
+            notes.forEach(n => {
+                const from = Math.floor((n.start + LEAD) * SOUND_RATE);
+                const count = Math.floor(n.dur * SOUND_RATE);
+                for (let i = 0; i < count; i++) {
+                    const t = i / SOUND_RATE;
+                    const w = Math.sin(2 * Math.PI * n.freq * t);
+                    const wave = n.type === 'square' ? Math.sign(w) * 0.6
+                        : n.type === 'triangle' ? Math.asin(w) * 2 / Math.PI : w;
+                    const env = Math.min(1, t / 0.015) * Math.exp(-4.5 * t / n.dur)
+                        * Math.min(1, (n.dur - t) / 0.02);
+                    mix[from + i] += wave * env * n.vol;
+                }
+            });
+            const view = new DataView(new ArrayBuffer(44 + len * 2));
+            const text = (at, str) => [...str].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+            text(0, 'RIFF'); view.setUint32(4, 36 + len * 2, true); text(8, 'WAVEfmt ');
+            view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+            view.setUint32(24, SOUND_RATE, true); view.setUint32(28, SOUND_RATE * 2, true);
+            view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+            text(36, 'data'); view.setUint32(40, len * 2, true);
+            mix.forEach((v, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+            return soundUrls[key] = URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
         }
 
-        function getAudioCtx() {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            if (audioCtx && audioCtx.state === 'closed') dropAudioCtx();
-            if (!audioCtx) {
-                try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-                audioCtx = new AC();
-            }
-            return audioCtx;
+        function newPlayer() {
+            const el = new Audio();
+            el.preload = 'auto';
+            el.setAttribute('playsinline', '');
+            return { el, ready: false };
         }
 
-        // En iPhone el audio puede decir "running" y estar congelado: su reloj no avanza
-        function audioIsStuck() {
-            if (!audioCtx) return false;
-            const now = performance.now();
-            if (audioCtx.state === 'interrupted') return true;
-            if (audioCtx.state !== 'running') {
-                audioSample = null;
-                return resumeAskedAt > 0 && now - resumeAskedAt > 800;
-            }
-            resumeAskedAt = 0;
-            const time = audioCtx.currentTime;
-            if (audioSample && time === audioSample.time) return now - audioSample.at > 250;
-            audioSample = { time, at: now };
-            return false;
+        function startPlayer(p, url) {
+            p.el.src = url;
+            const r = p.el.play();
+            return (r || Promise.resolve()).then(() => { p.ready = true; });
         }
 
-        // Vigila el reloj para que el siguiente toque ya sepa si se congeló
-        setInterval(audioIsStuck, 1000);
-
-        // Cada toque revisa el audio: lo crea, lo despierta o lo cambia por uno nuevo
+        // iPhone solo deja sonar lo que se activó con un toque: se preparan todos en el primero
         function unlockAudio() {
             if (!soundEnabled) return;
-            try {
-                if (audioIsStuck()) dropAudioCtx();
-                const ctx = getAudioCtx();
-                if (!ctx || ctx.state === 'running') return;
-                if (!resumeAskedAt) resumeAskedAt = performance.now();
-                ctx.resume().catch(() => {});
-                const src = ctx.createBufferSource();
-                src.buffer = ctx.createBuffer(1, 1, 22050);
-                src.connect(ctx.destination);
-                src.start(0);
-            } catch (e) { dropAudioCtx(); }
+            if (!players.length) {
+                try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+                players = [newPlayer(), newPlayer(), newPlayer()];
+            }
+            const silence = soundUrl('silencio', [{ freq: 440, start: 0, dur: 0.05, type: 'sine', vol: 0 }]);
+            players.forEach(p => {
+                if (!p.ready && p.el.paused) startPlayer(p, silence).catch(() => {});
+            });
         }
-        // Solo eventos que iPhone acepta como toque real para activar sonido
-        ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev =>
+        ['touchend', 'click', 'keydown'].forEach(ev =>
             document.addEventListener(ev, unlockAudio, { passive: true, capture: true })
         );
-        // Al salir de la app se suelta el audio; el siguiente toque crea uno nuevo
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') dropAudioCtx();
-        });
-        window.addEventListener('pagehide', dropAudioCtx);
 
-        // Ejecuta play(ctx, inicio) cuando el audio ya está despierto de verdad
-        function whenAudioReady(play) {
+        // Al salir de la app se sueltan los reproductores; el siguiente toque crea nuevos
+        function dropPlayers() {
+            players.forEach(p => { try { p.el.pause(); } catch (e) {} });
+            players = [];
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') dropPlayers();
+        });
+        window.addEventListener('pagehide', dropPlayers);
+
+        function playSound(key, notes) {
             if (!soundEnabled) return;
             try {
-                const ctx = getAudioCtx();
-                if (!ctx) return;
-                if (ctx.state === 'running') { play(ctx, ctx.currentTime + 0.03); return; }
-                const asked = performance.now();
-                ctx.resume().then(() => {
-                    // Si tardó demasiado, mejor no sonar fuera de momento
-                    if (ctx === audioCtx && soundEnabled && performance.now() - asked < 1000) {
-                        play(ctx, ctx.currentTime + 0.06);
-                    }
-                }).catch(() => {});
+                unlockAudio();
+                const url = soundUrl(key, notes);
+                const i = nextPlayer++ % players.length;
+                const p = players[i];
+                const replace = () => { if (players[i] === p) players[i] = newPlayer(); };
+                startPlayer(p, url).then(() => {
+                    // Si dice que suena pero no avanza, se cambia por uno nuevo
+                    setTimeout(() => { if (p.el.src === url && p.el.currentTime === 0 && !p.el.ended) replace(); }, 500);
+                }).catch(e => {
+                    if (e && e.name === 'AbortError') return; // otro sonido tomó su lugar
+                    replace();
+                    if (players[i] && players[i] !== p) startPlayer(players[i], url).catch(() => {});
+                });
             } catch (e) {
                 console.warn("Audio no disponible:", e);
-                dropAudioCtx(); // reintentar con uno nuevo la próxima vez
+                dropPlayers();
             }
-        }
-
-        function playNote(ctx, freq, when) {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, when);
-            gain.gain.setValueAtTime(0.0001, when);
-            gain.gain.linearRampToValueAtTime(0.18, when + 0.02);          // ataque
-            gain.gain.exponentialRampToValueAtTime(0.05, when + 0.15);     // caída
-            gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.95);   // desvanecer
-            osc.connect(gain).connect(ctx.destination);
-            osc.start(when);
-            osc.stop(when + 1);
         }
 
         function playMagicSound() {
-            whenAudioReady((ctx, t) => {
-                const notes = Object.values(NOTE_FREQ);
-                for (let i = 0; i < 2; i++) {
-                    playNote(ctx, notes[Math.floor(Math.random() * notes.length)], t);
-                }
-            });
+            const names = Object.keys(NOTE_FREQ);
+            const pick = () => names[Math.floor(Math.random() * names.length)];
+            const pair = [pick(), pick()].sort();
+            playSound(pair.join('-'), pair.map(n => ({ freq: NOTE_FREQ[n], start: 0, dur: 1, type: 'sine', vol: 0.35 })));
         }
 
         /**
@@ -2301,21 +2294,8 @@
         }
 
         function playTone(freqs, type, dur) {
-            whenAudioReady((ctx, t) => {
-                freqs.forEach(f => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = type;
-                    osc.frequency.setValueAtTime(f, t);
-                    gain.gain.setValueAtTime(0.0001, t);
-                    gain.gain.linearRampToValueAtTime(0.15, t + 0.02);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-                    osc.connect(gain).connect(ctx.destination);
-                    osc.start(t);
-                    osc.stop(t + dur + 0.05);
-                    t += dur * 0.6;
-                });
-            });
+            playSound([type, dur, ...freqs].join('-'),
+                freqs.map((freq, i) => ({ freq, start: i * dur * 0.6, dur, type, vol: 0.35 })));
         }
 
         function answerQuiz(btn, opt) {
