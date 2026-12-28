@@ -187,6 +187,67 @@
         }
         .auto-color[aria-pressed="true"] span { border: 2px solid #ffffff; }
         .auto-color[aria-pressed="false"] span { opacity: 0.35; transform: scale(0.8); }
+
+        /* ===== Modo 3D (botón junto al título) ===== */
+        #btn3d {
+            position: absolute; right: 0; top: 50%; margin-top: -18px;
+            width: 44px; height: 36px; border-radius: 0.75rem;
+            font-size: 0.75rem; font-weight: 800;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+        }
+        #titleRow h1 { pointer-events: none; } /* no tapa al botón */
+        .mode-3d #btn3d { translate: 0 0 46px; }
+        @media (max-width: 359px) { #titleRow h1 { text-align: left; } }
+        #btn3d[aria-pressed="true"] { background: #ffffff; color: #020617; }
+
+        .mode-3d main {
+            backdrop-filter: none; -webkit-backdrop-filter: none; /* el cristal aplana el 3D */
+            transform-style: preserve-3d;
+            box-shadow: 0 2px 0 rgba(255, 255, 255, 0.35), 0 12px 0 rgba(0, 0, 0, 0.45), 0 30px 40px rgba(0, 0, 0, 0.5);
+        }
+        .mode-3d #titleRow, .mode-3d #categoryButtons, .mode-3d #actionRow,
+        .mode-3d .cat-btn, .mode-3d #resultBox { transform-style: preserve-3d; }
+
+        /* Cada parte flota a distinta altura */
+        .mode-3d h1 {
+            translate: 0 0 45px;
+            text-shadow: 0 1px 0 #cbd5e1, 0 2px 0 #94a3b8, 0 3px 0 #64748b, 0 4px 0 #475569, 0 9px 10px rgba(0, 0, 0, 0.6);
+        }
+        .mode-3d .cat-btn, .mode-3d #generateBtn, .mode-3d #copyBtn { translate: 0 0 22px; }
+        .mode-3d .cat-icon { translate: 0 0 24px; text-shadow: 0 4px 3px rgba(0, 0, 0, 0.45); }
+        .mode-3d #resultEmoji { translate: 0 0 55px; text-shadow: 0 9px 8px rgba(0, 0, 0, 0.6); }
+        .mode-3d #resultText { translate: 0 0 20px; }
+
+        /* Botones con grosor que se hunden al tocarlos */
+        .mode-3d .cat-btn, .mode-3d #copyBtn, .mode-3d #resetBtn, .mode-3d .seg-btn,
+        .mode-3d .quiz-opt, .mode-3d .ttt-cell, .mode-3d #clickPad, .mode-3d #btn3d, .mode-3d #autoDone {
+            box-shadow: 0 5px 0 rgba(255, 255, 255, 0.22), 0 8px 8px rgba(0, 0, 0, 0.35);
+        }
+        .mode-3d .cat-btn.bg-white, .mode-3d .seg-btn.on, .mode-3d #btn3d {
+            box-shadow: 0 5px 0 #94a3b8, 0 8px 8px rgba(0, 0, 0, 0.35);
+        }
+        .mode-3d #generateBtn {
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -7px 0 rgba(0, 0, 0, 0.28), 0 8px 12px rgba(0, 0, 0, 0.4);
+        }
+        .mode-3d #btn3d:active { translate: 0 4px 46px !important; }
+        .mode-3d .cat-btn:active, .mode-3d #copyBtn:active { translate: 0 4px 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
+        .mode-3d #generateBtn:active { translate: 0 3px 4px; }
+        .mode-3d #btn3d:active, .mode-3d #resetBtn:active, .mode-3d .seg-btn:active, .mode-3d .quiz-opt:active,
+        .mode-3d .ttt-cell:active { translate: 0 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
+        .mode-3d #clickPad.hit { translate: 0 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
+
+        /* Pantallas hundidas y colores como esferas */
+        .mode-3d #resultBox, .mode-3d #tttPanel, .mode-3d #clickPanel, .mode-3d #drawPanel {
+            box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+        }
+        .mode-3d .theme-btn, .mode-3d .auto-theme-btn:not(.on) {
+            box-shadow: inset 2px 2px 3px rgba(255, 255, 255, 0.65), inset -2px -3px 4px rgba(0, 0, 0, 0.45), 0 3px 3px rgba(0, 0, 0, 0.5);
+        }
+        .mode-3d .theme-btn.ring-2 {
+            box-shadow: inset 2px 2px 3px rgba(255, 255, 255, 0.65), inset -2px -3px 4px rgba(0, 0, 0, 0.45), 0 0 0 2px #ffffff, 0 4px 4px rgba(0, 0, 0, 0.5);
+        }
         @keyframes autoSpin { from { transform: scale(1.1) rotate(0deg); } to { transform: scale(1.1) rotate(360deg); } }
         body.auto-colors, body.auto-colors .glass-card, body.auto-colors .btn-accent { transition: none !important; }
     </style>
@@ -235,9 +296,12 @@
         </div>
 
         <!-- Título -->
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-4">
-            Oráculo del Caos
-        </h1>
+        <div id="titleRow" class="relative mb-4">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                Oráculo del Caos
+            </h1>
+            <button id="btn3d" aria-label="Modo 3D" aria-pressed="false" title="Modo 3D">3D</button>
+        </div>
 
         <!-- Selector de Categorías -->
         <div class="grid grid-cols-4 gap-2 mb-4" id="categoryButtons">
@@ -356,7 +420,7 @@
         </div>
 
         <!-- Botones de Acción Principal -->
-        <div class="flex gap-2">
+        <div id="actionRow" class="flex gap-2">
             <button id="generateBtn" class="btn-accent flex-1 py-4 px-6 rounded-2xl font-bold text-white active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
                 <span id="generateLabel">✨ Invocar</span>
             </button>
@@ -2430,12 +2494,13 @@
         const STORE_KEY = 'oraculo-del-caos-v1';
         let currentTheme = 'cosmic';
         let autoTheme = false;
+        let mode3d = false;
         let autoColors = null; // colores elegidos para el arcoíris (null = todos)
         function saveState() {
             try {
                 const seen = {};
                 Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
-                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, autoColors, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, autoColors, mode3d, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
             } catch (e) {}
         }
         function loadState() {
@@ -2447,6 +2512,7 @@
                 soundEnabled = d.soundEnabled !== false;
                 currentTheme = d.currentTheme || 'cosmic';
                 autoTheme = d.autoTheme === true;
+                mode3d = d.mode3d === true;
                 autoColors = Array.isArray(d.autoColors) ? d.autoColors : null;
                 triviaCorrect = d.triviaCorrect || 0;
                 triviaAnswered = d.triviaAnswered || 0;
@@ -3289,6 +3355,62 @@
         });
 
         // ==========================================
+        // MODO 3D
+        // ==========================================
+        const view3d = (() => {
+            const card = document.querySelector('main');
+            const btn = document.getElementById('btn3d');
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const MAX = 7; // grados
+            let frame = null, x = 0, y = 0, touch = null;
+
+            // Al dibujar o contar clics la tarjeta se queda quieta, para que el dedo sea exacto
+            const mustBeFlat = () => currentCategory === 'dibujo' || currentCategory === 'clics';
+
+            function step(now) {
+                frame = requestAnimationFrame(step);
+                let toX = 0, toY = 0;
+                if (touch && now - touch.at < 1200) {
+                    toX = touch.x; toY = touch.y;              // se inclina hacia el dedo
+                } else if (!calm.matches) {
+                    toX = Math.sin(now / 1900) * 3;            // vaivén suave
+                    toY = Math.sin(now / 1500) * 5;
+                }
+                x += (toX - x) * 0.07;
+                y += (toY - y) * 0.07;
+                card.style.transform = `perspective(900px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+            }
+            function refresh() {
+                cancelAnimationFrame(frame);
+                frame = null;
+                document.body.classList.toggle('mode-3d', mode3d);
+                btn.setAttribute('aria-pressed', mode3d);
+                if (mode3d && !mustBeFlat() && document.visibilityState === 'visible') {
+                    frame = requestAnimationFrame(step);
+                } else {
+                    x = y = 0;
+                    card.style.transform = '';
+                }
+            }
+            function follow(e) {
+                if (!frame) return;
+                const px = e.clientX / window.innerWidth * 2 - 1;
+                const py = e.clientY / window.innerHeight * 2 - 1;
+                touch = { x: -py * MAX, y: px * MAX, at: performance.now() };
+            }
+            ['pointerdown', 'pointermove'].forEach(ev => window.addEventListener(ev, follow, { passive: true }));
+            document.addEventListener('visibilitychange', refresh);
+            btn.addEventListener('click', () => {
+                mode3d = !mode3d;
+                refresh();
+                saveState();
+                showToast(mode3d ? 'Modo 3D activado' : 'Modo 3D apagado');
+            });
+            refresh();
+            return { refresh };
+        })();
+
+        // ==========================================
         // MINIJUEGO: CLICS EN 5 SEGUNDOS
         // ==========================================
         const clickGame = (() => {
@@ -3550,6 +3672,7 @@
                 btn.classList.remove('bg-white/10');
                 btn.classList.add('bg-white', 'text-slate-950');
                 currentCategory = btn.dataset.cat;
+                if (mode3d) view3d.refresh();
                 const isGame = currentCategory === 'gato';
                 const isDraw = currentCategory === 'dibujo';
                 const isClicks = currentCategory === 'clics';
