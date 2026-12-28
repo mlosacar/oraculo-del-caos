@@ -2775,38 +2775,70 @@
          */
         const music = (() => {
             const btn = document.getElementById('musicBtn');
-            const el = new Audio();
-            el.loop = true;
-            el.preload = 'auto';
-            el.setAttribute('playsinline', '');
-            let ready = false, pending = false, seen = null;
+            // Dos reproductores que se relevan: el archivo entra y sale poco a poco (FADE),
+            // y el segundo empieza mientras el primero termina. Así no hay pausa al repetir.
+            const FADE = 6;
+            const make = () => {
+                const a = new Audio();
+                a.preload = 'auto';
+                a.setAttribute('playsinline', '');
+                return a;
+            };
+            const els = [make(), make()];
+            let now = 0;            // cuál lleva la canción
+            let url = null, pending = false, seen = null, woke = false, swapping = false;
+            const wanted = () => musicOn && soundEnabled && document.visibilityState === 'visible';
             // Se carga completa: así suena también sin internet
             fetch('musica.mp3').then(r => { if (!r.ok) throw 0; return r.blob(); })
                 .then(b => URL.createObjectURL(b)).catch(() => 'musica.mp3')
-                .then(url => { el.src = url; ready = true; });
+                .then(u => { url = u; els[now].src = u; });
+
+            function stop() {
+                seen = null;
+                els.forEach(a => a.pause());
+            }
+            // iPhone pide un toque por cada reproductor: el segundo se activa con un silencio
+            function wakeOther() {
+                if (woke) return;
+                woke = true;
+                const other = els[1 - now];
+                other.src = soundUrl('silencio', [{ freq: 440, start: 0, dur: 0.05, type: 'sine', vol: 0 }]);
+                other.play().then(() => { other.src = url; other.load(); }, () => { woke = false; });
+            }
+            function relay() {
+                const a = els[now], b = els[1 - now];
+                if (swapping || !wanted() || a.paused || !(a.duration - a.currentTime <= FADE)) return;
+                swapping = true;
+                if (b.src !== a.src) b.src = url;
+                b.currentTime = 0;
+                b.play().then(() => {
+                    now = 1 - now;
+                    seen = null;
+                    if (!wanted()) stop();
+                }).catch(() => {}).then(() => { swapping = false; });
+            }
+            setInterval(relay, 100);
+            // Si el relevo no se pudo hacer, la misma canción vuelve a empezar
+            els.forEach((a, i) => a.addEventListener('ended', () => { if (i === now && !swapping) sync(); }));
 
             function sync() {
                 btn.setAttribute('aria-pressed', musicOn);
-                if (!musicOn || !soundEnabled || document.visibilityState !== 'visible') {
-                    seen = null;
-                    el.pause();
-                    return;
-                }
-                if (!ready || pending) return;
-                const now = performance.now();
+                if (!wanted()) { stop(); return; }
+                if (!url || pending) return;
+                const el = els[now], t = performance.now();
                 if (!el.paused) {
                     // Dice que suena pero no avanza: se recarga y sigue
-                    const stuck = seen && now - seen.at > 3000 && el.currentTime === seen.time;
-                    if (!seen || el.currentTime !== seen.time) seen = { at: now, time: el.currentTime };
-                    if (!stuck) return;
+                    const stuck = seen && t - seen.at > 3000 && el.currentTime === seen.time;
+                    if (!seen || el.currentTime !== seen.time) seen = { at: t, time: el.currentTime };
+                    if (!stuck) { wakeOther(); return; }
                     seen = null;
                     el.load();
                 }
                 pending = true;
                 // Si iPhone no la deja empezar, lo intenta otra vez en el siguiente toque
-                Promise.resolve(el.play()).catch(() => {}).then(() => {
+                Promise.resolve(el.play()).then(wakeOther, () => {}).then(() => {
                     pending = false;
-                    if (!musicOn || !soundEnabled || document.visibilityState !== 'visible') el.pause();
+                    if (!wanted()) stop();
                 });
             }
             btn.addEventListener('click', () => {
@@ -2816,9 +2848,9 @@
                 showToast(!musicOn ? 'Música apagada' : soundEnabled ? 'Música encendida' : 'Toca 🔇 para oír la música');
             });
             document.addEventListener('visibilitychange', sync);
-            window.addEventListener('pagehide', () => el.pause());
+            window.addEventListener('pagehide', stop);
             btn.setAttribute('aria-pressed', musicOn);
-            return { sync, el };
+            return { sync, get el() { return els[now]; }, els };
         })();
 
         // iPhone solo deja sonar lo que se activó con un toque: se preparan todos en el primero
