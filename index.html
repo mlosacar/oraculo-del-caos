@@ -115,6 +115,7 @@
         }
         #drawSize { flex: 1; min-width: 0; height: 44px; accent-color: #ffffff; cursor: pointer; }
         #drawDot { display: block; border-radius: 9999px; background: #ffffff; }
+        #drawDot.erase { background: transparent; border: 1px dashed #ffffff; }
 
         /* ===== Bordes blancos delgados, sin sombras extra ===== */
         .glass-card {
@@ -312,6 +313,10 @@
 
         <!-- Zona de dibujo: lápiz blanco con grosor ajustable -->
         <div id="drawPanel" class="hidden p-2 rounded-2xl bg-black/30 mb-4">
+            <div class="flex gap-2 mb-2 text-sm font-semibold">
+                <button data-tool="pencil" aria-pressed="true" class="seg-btn draw-tool on flex-1 py-2.5 rounded-xl bg-white/10 cursor-pointer">✏️ Lápiz</button>
+                <button data-tool="eraser" aria-pressed="false" class="seg-btn draw-tool flex-1 py-2.5 rounded-xl bg-white/10 cursor-pointer">🧽 Borrador</button>
+            </div>
             <canvas id="drawCanvas" aria-label="Hoja para dibujar"></canvas>
             <div class="flex items-center gap-3 px-2 pt-1">
                 <label for="drawSize" class="text-sm font-semibold">Grosor</label>
@@ -2029,6 +2034,11 @@
                     mix[from + i] += wave * env * n.vol;
                 }
             });
+            return soundUrls[key] = wavUrl(mix);
+        }
+
+        function wavUrl(mix) {
+            const len = mix.length;
             const view = new DataView(new ArrayBuffer(44 + len * 2));
             const text = (at, str) => [...str].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
             text(0, 'RIFF'); view.setUint32(4, 36 + len * 2, true); text(8, 'WAVEfmt ');
@@ -2037,7 +2047,7 @@
             view.setUint16(32, 2, true); view.setUint16(34, 16, true);
             text(36, 'data'); view.setUint32(40, len * 2, true);
             mix.forEach((v, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
-            return soundUrls[key] = URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
+            return URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
         }
 
         function newPlayer() {
@@ -2053,6 +2063,53 @@
             return (r || Promise.resolve()).then(() => { p.ready = true; });
         }
 
+        // Roce del lápiz sobre el papel: suena en bucle solo mientras el dedo se mueve
+        let pencil = null;
+        let pencilTimer = null;
+        function pencilUrl() {
+            if (soundUrls.lapiz) return soundUrls.lapiz;
+            const len = SOUND_RATE * 2, fade = Math.floor(SOUND_RATE * 0.1);
+            const raw = new Float32Array(len + fade);
+            let low = 0, body = 0, grain = 0.7, goal = 0.7;
+            for (let i = 0; i < raw.length; i++) {
+                const noise = Math.random() * 2 - 1;
+                low += (noise - low) * 0.55;     // quita lo más chillón
+                body += (low - body) * 0.12;     // quita lo más grave
+                if (i % 900 === 0) goal = 0.45 + Math.random() * 0.55;
+                grain += (goal - grain) * 0.004; // textura del papel
+                raw[i] = (low - body) * grain * 0.4;
+            }
+            // El final se mezcla con el inicio para que no se note la repetición
+            const mix = raw.slice(0, len);
+            for (let i = 0; i < fade; i++) mix[i] = raw[i] * (i / fade) + raw[len + i] * (1 - i / fade);
+            return soundUrls.lapiz = wavUrl(mix);
+        }
+        function pencilStop() {
+            clearTimeout(pencilTimer);
+            if (!pencil || !pencil.on) return;
+            pencil.on = false;
+            pencil.el.pause();
+            // Si estuvo encendido un rato y no avanzó, el siguiente toque crea otro
+            if (performance.now() - pencil.since > 700 && pencil.el.currentTime === pencil.from) pencil = null;
+        }
+        function pencilMove() {
+            if (!soundEnabled || !pencil) return;
+            clearTimeout(pencilTimer);
+            pencilTimer = setTimeout(pencilStop, 140);
+            if (pencil.on) return;
+            const mine = pencil;
+            mine.on = true;
+            mine.since = performance.now();
+            mine.from = mine.el.currentTime;
+            mine.el.muted = false;
+            const r = mine.ready ? mine.el.play() : startPlayer(mine, pencilUrl());
+            if (r) r.catch(e => {
+                if (e && e.name === 'AbortError') return;
+                mine.ready = false; // se vuelve a activar al levantar el dedo
+                mine.on = false;
+            });
+        }
+
         // iPhone solo deja sonar lo que se activó con un toque: se preparan todos en el primero
         function unlockAudio() {
             if (!soundEnabled) return;
@@ -2064,6 +2121,16 @@
             players.forEach(p => {
                 if (!p.ready && p.el.paused) startPlayer(p, silence).catch(() => {});
             });
+            if (!pencil) { pencil = newPlayer(); pencil.el.loop = true; }
+            if (!pencil.ready && pencil.el.paused) {
+                const mine = pencil;
+                // Se activa en silencio con el toque y queda listo para dibujar
+                mine.el.muted = true;
+                startPlayer(mine, pencilUrl()).then(() => {
+                    if (!mine.on) mine.el.pause();
+                    mine.el.muted = false;
+                }).catch(() => { mine.el.muted = false; });
+            }
         }
         ['touchend', 'click', 'keydown'].forEach(ev =>
             document.addEventListener(ev, unlockAudio, { passive: true, capture: true })
@@ -2073,6 +2140,8 @@
         function dropPlayers() {
             players.forEach(p => { try { p.el.pause(); } catch (e) {} });
             players = [];
+            pencilStop();
+            pencil = null;
         }
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') dropPlayers();
@@ -2720,7 +2789,10 @@
             const g = cv.getContext('2d');
             const slider = document.getElementById('drawSize');
             const dot = document.getElementById('drawDot');
-            let strokes = [];     // { w, p: [x, y, x, y...] } en proporción al ancho; null = hoja nueva
+            const toolButtons = document.querySelectorAll('.draw-tool');
+            const sizes = { pencil: 6, eraser: 24 }; // cada herramienta recuerda su grosor
+            let tool = 'pencil';
+            let strokes = [];     // { w, p: [x, y, x, y...], e: 1 si borra } en proporción al ancho; null = hoja nueva
             let live = null;      // trazo en curso
             let liveId = null;
             let width = 0;
@@ -2728,12 +2800,13 @@
             try {
                 const d = JSON.parse(localStorage.getItem(DRAW_KEY) || 'null');
                 if (d && Array.isArray(d.strokes)) strokes = d.strokes.filter(k => k && Array.isArray(k.p));
-                if (d && d.size) slider.value = d.size;
+                if (d && d.size) sizes.pencil = +d.size;
+                if (d && d.eraserSize) sizes.eraser = +d.eraserSize;
             } catch (e) {}
 
             function save() {
                 try {
-                    const data = JSON.stringify({ size: +slider.value, strokes: strokes.slice(strokes.lastIndexOf(null) + 1) });
+                    const data = JSON.stringify({ size: sizes.pencil, eraserSize: sizes.eraser, strokes: strokes.slice(strokes.lastIndexOf(null) + 1) });
                     // Un dibujo enorme no debe llenar el espacio del progreso guardado
                     if (data.length < 1500000) localStorage.setItem(DRAW_KEY, data);
                 } catch (e) {}
@@ -2742,6 +2815,7 @@
             // Dibuja el trazo desde el punto "from", con curvas suaves
             function paint(k, from) {
                 const p = k.p, n = p.length / 2, W = width;
+                g.globalCompositeOperation = k.e ? 'destination-out' : 'source-over';
                 g.strokeStyle = g.fillStyle = '#ffffff';
                 g.lineWidth = k.w * W;
                 g.lineCap = g.lineJoin = 'round';
@@ -2806,21 +2880,27 @@
                 try { cv.setPointerCapture(e.pointerId); } catch (err) {}
                 liveId = e.pointerId;
                 live = { w: +(slider.value / width).toFixed(4), p: [] };
+                if (tool === 'eraser') live.e = 1;
                 addPoint(e);
                 paint(live, 0);
+                if (!live.e) pencilMove();
             });
             cv.addEventListener('pointermove', e => {
                 if (!live || e.pointerId !== liveId) return;
                 const from = live.p.length / 2;
                 const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
                 (all.length ? all : [e]).forEach(addPoint);
-                if (live.p.length / 2 > from) paint(live, from);
+                if (live.p.length / 2 > from) {
+                    paint(live, from);
+                    if (!live.e) pencilMove();
+                }
             });
             function end(e) {
                 if (!live || e.pointerId !== liveId) return;
                 finish(live);
                 strokes.push(live);
                 live = null;
+                pencilStop();
                 save();
             }
             ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, end));
@@ -2829,16 +2909,28 @@
                 cv.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 
             function showSize() { dot.style.width = dot.style.height = `${slider.value}px`; }
-            slider.addEventListener('input', showSize);
+            function setTool(name) {
+                tool = name;
+                slider.value = sizes[name];
+                dot.classList.toggle('erase', name === 'eraser');
+                toolButtons.forEach(b => {
+                    b.classList.toggle('on', b.dataset.tool === name);
+                    b.setAttribute('aria-pressed', b.dataset.tool === name);
+                });
+                showSize();
+            }
+            toolButtons.forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+            slider.addEventListener('input', () => { sizes[tool] = +slider.value; showSize(); });
             slider.addEventListener('change', save);
             window.addEventListener('resize', fit);
-            showSize();
+            setTool('pencil');
 
             return {
                 show: fit,
                 clear() {
                     if (live || !strokes.length || strokes[strokes.length - 1] === null) return;
                     strokes.push(null);
+                    setTool('pencil');
                     redraw();
                     save();
                     showToast('Hoja nueva. Toca ↩️ para recuperar tu dibujo');
