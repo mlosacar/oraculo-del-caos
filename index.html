@@ -221,8 +221,15 @@
         .auto-color[aria-pressed="false"] span { opacity: 0.35; transform: scale(0.8); }
 
         /* ===== Modo 3D (botón junto al título) ===== */
-        #btn3d {
-            position: absolute; right: 0; top: 50%; margin-top: -18px;
+        #btn3d { right: 0; }
+        #musicBtn { left: 0; font-size: 1.25rem !important; line-height: 1; }
+        #musicBtn[aria-pressed="false"] { opacity: 0.55; }
+        #musicBtn[aria-pressed="false"]::after { /* raya: música apagada */
+            content: ""; position: absolute; left: 9px; right: 9px; top: 50%; height: 2px;
+            background: #ffffff; transform: rotate(-40deg);
+        }
+        #btn3d, #musicBtn {
+            position: absolute; top: 50%; margin-top: -18px;
             width: 44px; height: 36px; border-radius: 0.75rem;
             font-size: 0.75rem; font-weight: 800;
             background: rgba(255, 255, 255, 0.1);
@@ -230,8 +237,8 @@
             cursor: pointer;
         }
         #titleRow h1 { pointer-events: none; } /* no tapa al botón */
-        .mode-3d #btn3d { translate: 0 0 46px; }
-        @media (max-width: 359px) { #titleRow h1 { text-align: left; } }
+        .mode-3d #btn3d, .mode-3d #musicBtn { translate: 0 0 46px; }
+        @media (max-width: 359px) { #titleRow h1 { font-size: 1.1rem; } }
         #btn3d[aria-pressed="true"] { background: #ffffff; color: #020617; }
 
         .mode-3d main {
@@ -255,7 +262,7 @@
 
         /* Botones con grosor que se hunden al tocarlos */
         .mode-3d .cat-btn, .mode-3d #copyBtn, .mode-3d #resetBtn, .mode-3d .seg-btn,
-        .mode-3d .quiz-opt, .mode-3d .ttt-cell, .mode-3d #clickPad, .mode-3d #btn3d, .mode-3d #autoDone {
+        .mode-3d .quiz-opt, .mode-3d .ttt-cell, .mode-3d #clickPad, .mode-3d #btn3d, .mode-3d #musicBtn, .mode-3d #autoDone {
             box-shadow: 0 5px 0 rgba(255, 255, 255, 0.22), 0 8px 8px rgba(0, 0, 0, 0.35);
         }
         .mode-3d .cat-btn.bg-white, .mode-3d .seg-btn.on, .mode-3d #btn3d {
@@ -264,7 +271,7 @@
         .mode-3d #generateBtn {
             box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -7px 0 rgba(0, 0, 0, 0.28), 0 8px 12px rgba(0, 0, 0, 0.4);
         }
-        .mode-3d #btn3d:active { translate: 0 4px 46px !important; }
+        .mode-3d #btn3d:active, .mode-3d #musicBtn:active { translate: 0 4px 46px !important; }
         .mode-3d .cat-btn:active, .mode-3d #copyBtn:active { translate: 0 4px 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
         .mode-3d #generateBtn:active { translate: 0 3px 4px; }
         .mode-3d #btn3d:active, .mode-3d #resetBtn:active, .mode-3d .seg-btn:active, .mode-3d .quiz-opt:active,
@@ -333,6 +340,7 @@
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                 Oráculo del Caos
             </h1>
+            <button id="musicBtn" aria-label="Música" aria-pressed="true" title="Música">♫&#xFE0E;</button>
             <button id="btn3d" aria-label="Modo 3D" aria-pressed="false" title="Modo 3D">3D</button>
         </div>
 
@@ -2561,12 +2569,13 @@
         let currentTheme = 'cosmic';
         let autoTheme = false;
         let mode3d = false;
+        let musicOn = true;
         let autoColors = null; // colores elegidos para el arcoíris (null = todos)
         function saveState() {
             try {
                 const seen = {};
                 Object.keys(seenItems).forEach(c => seen[c] = [...seenItems[c]]);
-                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, autoColors, mode3d, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
+                localStorage.setItem(STORE_KEY, JSON.stringify({ seen, invocationCount, soundEnabled, currentTheme, autoTheme, autoColors, mode3d, musicOn, triviaCorrect, triviaAnswered, ttt: tttSaved() }));
             } catch (e) {}
         }
         function loadState() {
@@ -2579,6 +2588,7 @@
                 currentTheme = d.currentTheme || 'cosmic';
                 autoTheme = d.autoTheme === true;
                 mode3d = d.mode3d === true;
+                musicOn = d.musicOn !== false;
                 autoColors = Array.isArray(d.autoColors) ? d.autoColors : null;
                 triviaCorrect = d.triviaCorrect || 0;
                 triviaAnswered = d.triviaAnswered || 0;
@@ -2758,9 +2768,63 @@
             return (r || Promise.resolve()).then(() => { p.ready = true; });
         }
 
+        /**
+         * Musiquita de fondo (musica.mp3, compuesta para esta app).
+         * El botón ♫ apaga solo la música; 🔊 silencia todo.
+         * El volumen bajito ya viene en el archivo: iPhone no deja cambiarlo desde aquí.
+         */
+        const music = (() => {
+            const btn = document.getElementById('musicBtn');
+            const el = new Audio();
+            el.loop = true;
+            el.preload = 'auto';
+            el.setAttribute('playsinline', '');
+            let ready = false, pending = false, seen = null;
+            // Se carga completa: así suena también sin internet
+            fetch('musica.mp3').then(r => { if (!r.ok) throw 0; return r.blob(); })
+                .then(b => URL.createObjectURL(b)).catch(() => 'musica.mp3')
+                .then(url => { el.src = url; ready = true; });
+
+            function sync() {
+                btn.setAttribute('aria-pressed', musicOn);
+                if (!musicOn || !soundEnabled || document.visibilityState !== 'visible') {
+                    seen = null;
+                    el.pause();
+                    return;
+                }
+                if (!ready || pending) return;
+                const now = performance.now();
+                if (!el.paused) {
+                    // Dice que suena pero no avanza: se recarga y sigue
+                    const stuck = seen && now - seen.at > 3000 && el.currentTime === seen.time;
+                    if (!seen || el.currentTime !== seen.time) seen = { at: now, time: el.currentTime };
+                    if (!stuck) return;
+                    seen = null;
+                    el.load();
+                }
+                pending = true;
+                // Si iPhone no la deja empezar, lo intenta otra vez en el siguiente toque
+                Promise.resolve(el.play()).catch(() => {}).then(() => {
+                    pending = false;
+                    if (!musicOn || !soundEnabled || document.visibilityState !== 'visible') el.pause();
+                });
+            }
+            btn.addEventListener('click', () => {
+                musicOn = !musicOn;
+                sync();
+                saveState();
+                showToast(!musicOn ? 'Música apagada' : soundEnabled ? 'Música encendida' : 'Toca 🔇 para oír la música');
+            });
+            document.addEventListener('visibilitychange', sync);
+            window.addEventListener('pagehide', () => el.pause());
+            btn.setAttribute('aria-pressed', musicOn);
+            return { sync, el };
+        })();
+
         // iPhone solo deja sonar lo que se activó con un toque: se preparan todos en el primero
         function unlockAudio() {
             if (!soundEnabled) return;
+            music.sync();
             if (!players.length) {
                 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
                 players = [newPlayer(), newPlayer(), newPlayer()];
@@ -3421,6 +3485,7 @@
             soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
             showToast(soundEnabled ? "Sonido activado" : "Sonido silenciado");
             if (soundEnabled) playMagicSound();
+            music.sync();
             saveState();
         });
 
