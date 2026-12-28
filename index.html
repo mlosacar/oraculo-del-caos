@@ -107,6 +107,17 @@
         .ttt-mark { animation: markIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         .seg-btn.on { background: #fff; color: #020617; }
 
+        /* Minijuego de clics */
+        #clickPad {
+            width: 100%; height: 190px; border-radius: 1rem;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.08); cursor: pointer;
+            touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+        }
+        #clickPad.hit { background: rgba(255, 255, 255, 0.22); }
+        #clickCount { font-size: 4.5rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+        #clickBar { height: 100%; width: 100%; border-radius: 9999px; background: #ffffff; }
+
         /* Zona de dibujo: el dedo dibuja y no mueve la pantalla */
         #drawCanvas {
             display: block; width: 100%; aspect-ratio: 10 / 9;
@@ -126,6 +137,8 @@
         #resultBox,
         #tttPanel,
         #drawPanel,
+        #clickPanel,
+        #clickPad,
         #autoPanel,
         #autoDone,
         #copyBtn,
@@ -144,7 +157,7 @@
             border-radius: 0.875rem;
             line-height: 1.25;
         }
-        .cat-wide { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 0.5rem; min-height: 44px; }
+        .cat-wide { grid-column: span 2; flex-direction: row; justify-content: center; gap: 0.5rem; min-height: 44px; }
         .cat-icon { font-size: 1.25rem; line-height: 1.5rem; }
         .cat-name { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
         .cat-count { font-size: 0.6875rem; opacity: 0.7; }
@@ -272,6 +285,10 @@
                 <span class="cat-icon">✏️</span>
                 <span class="cat-name">Zona de dibujo</span>
             </button>
+            <button data-cat="clics" class="cat-btn cat-wide bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">👆</span>
+                <span class="cat-name">Clics en 10 s</span>
+            </button>
         </div>
 
         <!-- Caja de Resultados -->
@@ -309,6 +326,19 @@
             <p id="tttStatus" class="text-base font-bold mb-3 min-h-[1.5rem]">Te toca: ❌</p>
             <div id="tttBoard" class="grid grid-cols-3 gap-2 max-w-[280px] mx-auto"></div>
             <div id="tttScore" class="flex justify-center gap-4 mt-4 text-xs text-slate-300"></div>
+        </div>
+
+        <!-- Minijuego: cuántos clics en 10 segundos -->
+        <div id="clickPanel" class="hidden p-4 rounded-2xl bg-black/30 mb-4">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="flex-1 h-2 rounded-full bg-white/15"><div id="clickBar"></div></div>
+                <span class="text-sm font-bold" style="font-variant-numeric: tabular-nums;">⏱️ <span id="clickTime">10.0</span> s</span>
+            </div>
+            <button id="clickPad" aria-label="Toca aquí lo más rápido que puedas">
+                <span id="clickCount">0</span>
+                <span id="clickHint" class="text-sm font-semibold mt-3 px-3">Toca aquí para empezar</span>
+            </button>
+            <p class="text-sm mt-3">🏆 Récord: <strong id="clickBest">0</strong></p>
         </div>
 
         <!-- Zona de dibujo: lápiz blanco con grosor ajustable -->
@@ -2724,7 +2754,7 @@
          * Actualiza el contador de elementos restantes sin repetir
          */
         function updateRemaining() {
-            if (currentCategory === 'gato' || currentCategory === 'dibujo') {
+            if (['gato', 'dibujo', 'clics'].includes(currentCategory)) {
                 remainingEl.textContent = '∞';
                 return;
             }
@@ -2742,6 +2772,10 @@
         // 4. LÓGICA PRINCIPAL DE INVOCACIÓN
         // ==========================================
         function invokeChaos() {
+            if (currentCategory === 'clics') {
+                clickGame.reset();
+                return;
+            }
             if (currentCategory === 'dibujo') {
                 drawing.clear();
                 return;
@@ -3255,6 +3289,97 @@
         });
 
         // ==========================================
+        // MINIJUEGO: CLICS EN 10 SEGUNDOS
+        // ==========================================
+        const clickGame = (() => {
+            const CLICK_KEY = 'oraculo-del-caos-clics-v1'; // el récord va aparte del progreso
+            const GAME_MS = 10000, REST_MS = 1500;
+            const $ = id => document.getElementById(id);
+            const pad = $('clickPad'), countEl = $('clickCount'), hint = $('clickHint');
+            let state = 'listo'; // listo → jugando → fin
+            let count = 0, startAt = 0, endedAt = 0, timer = null, best = 0;
+            try { best = Math.max(0, parseInt(localStorage.getItem(CLICK_KEY), 10) || 0); } catch (e) {}
+
+            function showTime(ms) {
+                $('clickTime').textContent = (ms / 1000).toFixed(1);
+                $('clickBar').style.width = `${ms / GAME_MS * 100}%`;
+            }
+            function reset() {
+                clearInterval(timer);
+                state = 'listo';
+                count = 0;
+                countEl.textContent = 0;
+                hint.textContent = 'Toca aquí para empezar';
+                $('clickBest').textContent = best;
+                showTime(GAME_MS);
+            }
+            function finish() {
+                clearInterval(timer);
+                state = 'fin';
+                endedAt = performance.now();
+                showTime(0);
+                const speed = (count / 10).toFixed(1);
+                const record = count > best;
+                if (record) {
+                    best = count;
+                    $('clickBest').textContent = best;
+                    try { localStorage.setItem(CLICK_KEY, best); } catch (e) {}
+                }
+                hint.textContent = `${record ? '🎉 ¡Nuevo récord!' : '⏰ ¡Tiempo!'} ${speed} clics por segundo`;
+                playTone(record ? [523.25, 659.25, 783.99, 1046.5] : [783.99, 523.25], 'sine', 0.22);
+            }
+            function tick() {
+                const left = GAME_MS - (performance.now() - startAt);
+                if (left <= 0) finish(); else showTime(left);
+            }
+            function tap() {
+                const now = performance.now();
+                if (state === 'fin') {
+                    // Pausa corta: los toques que sobran no empiezan otra partida
+                    if (now - endedAt < REST_MS) return;
+                    reset();
+                }
+                if (state === 'listo') {
+                    state = 'jugando';
+                    startAt = now;
+                    timer = setInterval(tick, 50);
+                    hint.textContent = '¡Rápido, rápido!';
+                } else if (now - startAt >= GAME_MS) {
+                    finish();
+                    return;
+                }
+                countEl.textContent = ++count;
+            }
+
+            pad.addEventListener('pointerdown', e => {
+                if (e.button > 0) return;
+                pad.classList.add('hit');
+                tap();
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+                pad.addEventListener(ev, () => pad.classList.remove('hit')));
+            // Con teclado (Enter o espacio) no hay pointerdown
+            pad.addEventListener('click', e => { if (e.detail === 0) tap(); });
+            pad.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });
+            // iPhone: sin zoom ni menú al tocar muy rápido
+            pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+            pad.addEventListener('contextmenu', e => e.preventDefault());
+            // Si se sale de la app a media partida, no cuenta
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden' && state === 'jugando') reset();
+            });
+            reset();
+
+            return {
+                reset,
+                copy() {
+                    if (!best) { showToast('Primero juega una partida'); return; }
+                    copyToClipboard(`👆 Mi récord en el Oráculo del Caos: ${best} clics en 10 segundos. ¿Me ganas?`, '¡Récord copiado!');
+                }
+            };
+        })();
+
+        // ==========================================
         // ZONA DE DIBUJO (lápiz blanco)
         // ==========================================
         const drawing = (() => {
@@ -3427,14 +3552,17 @@
                 currentCategory = btn.dataset.cat;
                 const isGame = currentCategory === 'gato';
                 const isDraw = currentCategory === 'dibujo';
-                resultBox.classList.toggle('hidden', isGame || isDraw);
+                const isClicks = currentCategory === 'clics';
+                resultBox.classList.toggle('hidden', isGame || isDraw || isClicks);
+                document.getElementById('clickPanel').classList.toggle('hidden', !isClicks);
+                clickGame.reset();
                 document.getElementById('drawPanel').classList.toggle('hidden', !isDraw);
                 copyBtn.textContent = isDraw ? '↩️' : '📋';
                 copyBtn.title = isDraw ? 'Deshacer' : 'Copiar';
                 copyBtn.setAttribute('aria-label', copyBtn.title);
                 if (isDraw) drawing.show();
                 document.getElementById('tttPanel').classList.toggle('hidden', !isGame);
-                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : isDraw ? '📄 Hoja nueva' : '✨ Invocar';
+                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : isDraw ? '📄 Hoja nueva' : isClicks ? '🔄 Otra vez' : '✨ Invocar';
                 if (isGame && !tttStarted) tttNewGame();
                 updateRemaining();
             });
@@ -3444,7 +3572,7 @@
 
         // Atajo con la barra espaciadora
         document.addEventListener('keydown', (e) => {
-            if (e.code === 'Space' && currentCategory !== 'dibujo' && document.activeElement.tagName !== 'BUTTON') {
+            if (e.code === 'Space' && !['dibujo', 'clics'].includes(currentCategory) && document.activeElement.tagName !== 'BUTTON') {
                 e.preventDefault();
                 invokeChaos();
             }
@@ -3452,6 +3580,7 @@
 
         copyBtn.addEventListener('click', () => {
             if (currentCategory === 'dibujo') { drawing.undo(); return; }
+            if (currentCategory === 'clics') { clickGame.copy(); return; }
             if (currentCategory === 'gato') {
                 copyToClipboard(`⭕❌ Tic Tac Toe en el Oráculo del Caos — ${document.getElementById('tttScore').innerText.replace(/\n/g, ' ')}`, '¡Marcador copiado!');
                 return;
