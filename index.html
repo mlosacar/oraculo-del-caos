@@ -204,6 +204,7 @@
 
         .mode-3d main {
             backdrop-filter: none; -webkit-backdrop-filter: none; /* el cristal aplana el 3D */
+            transform: perspective(900px);
             transform-style: preserve-3d;
             box-shadow: 0 2px 0 rgba(255, 255, 255, 0.35), 0 12px 0 rgba(0, 0, 0, 0.45), 0 30px 40px rgba(0, 0, 0, 0.5);
         }
@@ -3360,44 +3361,49 @@
         const view3d = (() => {
             const card = document.querySelector('main');
             const btn = document.getElementById('btn3d');
-            const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
             const MAX = 7; // grados
-            let frame = null, x = 0, y = 0, touch = null;
+            let frame = null, x = 0, y = 0;
+            let touch = null;    // hacia dónde se inclina
+            let holding = false; // hay un dedo en la pantalla
 
             // Al dibujar o contar clics la tarjeta se queda quieta, para que el dedo sea exacto
             const mustBeFlat = () => currentCategory === 'dibujo' || currentCategory === 'clics';
 
+            // Solo se mueve al tocar: se inclina hacia el dedo y al soltar vuelve a quedarse quieta
             function step(now) {
-                frame = requestAnimationFrame(step);
-                let toX = 0, toY = 0;
-                if (touch && now - touch.at < 1200) {
-                    toX = touch.x; toY = touch.y;              // se inclina hacia el dedo
-                } else if (!calm.matches) {
-                    toX = Math.sin(now / 1900) * 3;            // vaivén suave
-                    toY = Math.sin(now / 1500) * 5;
+                const active = touch && (holding || now < touch.until);
+                x += ((active ? touch.x : 0) - x) * 0.12;
+                y += ((active ? touch.y : 0) - y) * 0.12;
+                if (!active && Math.abs(x) < 0.03 && Math.abs(y) < 0.03) {
+                    still();
+                    return;
                 }
-                x += (toX - x) * 0.07;
-                y += (toY - y) * 0.07;
                 card.style.transform = `perspective(900px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+                frame = requestAnimationFrame(step);
+            }
+            function still() {
+                cancelAnimationFrame(frame);
+                frame = touch = null;
+                holding = false;
+                x = y = 0;
+                card.style.transform = '';
             }
             function refresh() {
-                cancelAnimationFrame(frame);
-                frame = null;
                 document.body.classList.toggle('mode-3d', mode3d);
                 btn.setAttribute('aria-pressed', mode3d);
-                if (mode3d && !mustBeFlat() && document.visibilityState === 'visible') {
-                    frame = requestAnimationFrame(step);
-                } else {
-                    x = y = 0;
-                    card.style.transform = '';
-                }
+                if (!mode3d || mustBeFlat() || document.visibilityState !== 'visible') still();
             }
             function follow(e) {
-                if (!frame) return;
+                if (!mode3d || mustBeFlat()) return;
+                if (e.type === 'pointerdown') holding = true;
+                if (!holding) return; // pasar el ratón sin apretar no cuenta
                 const px = e.clientX / window.innerWidth * 2 - 1;
                 const py = e.clientY / window.innerHeight * 2 - 1;
-                touch = { x: -py * MAX, y: px * MAX, at: performance.now() };
+                // Un toque corto alcanza a notarse antes de volver
+                touch = { x: -py * MAX, y: px * MAX, until: performance.now() + 250 };
+                if (!frame) frame = requestAnimationFrame(step);
             }
+            ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => { holding = false; }, { passive: true }));
             ['pointerdown', 'pointermove'].forEach(ev => window.addEventListener(ev, follow, { passive: true }));
             document.addEventListener('visibilitychange', refresh);
             btn.addEventListener('click', () => {
