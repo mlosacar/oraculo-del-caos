@@ -107,6 +107,15 @@
         .ttt-mark { animation: markIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         .seg-btn.on { background: #fff; color: #020617; }
 
+        /* Zona de dibujo: el dedo dibuja y no mueve la pantalla */
+        #drawCanvas {
+            display: block; width: 100%; aspect-ratio: 10 / 9;
+            border-radius: 0.75rem; background: #020617;
+            touch-action: none; cursor: crosshair;
+        }
+        #drawSize { flex: 1; min-width: 0; height: 44px; accent-color: #ffffff; cursor: pointer; }
+        #drawDot { display: block; border-radius: 9999px; background: #ffffff; }
+
         /* ===== Bordes blancos delgados, sin sombras extra ===== */
         .glass-card {
             border: 1px solid rgba(255, 255, 255, 0.3) !important;
@@ -115,6 +124,7 @@
         .cat-btn,
         #resultBox,
         #tttPanel,
+        #drawPanel,
         #autoPanel,
         #autoDone,
         #copyBtn,
@@ -133,6 +143,7 @@
             border-radius: 0.875rem;
             line-height: 1.25;
         }
+        .cat-wide { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 0.5rem; min-height: 44px; }
         .cat-icon { font-size: 1.25rem; line-height: 1.5rem; }
         .cat-name { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
         .cat-count { font-size: 0.6875rem; opacity: 0.7; }
@@ -256,6 +267,10 @@
                 <span class="cat-name">Tic Tac Toe</span>
                 <span class="cat-count">juego</span>
             </button>
+            <button data-cat="dibujo" class="cat-btn cat-wide bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">✏️</span>
+                <span class="cat-name">Zona de dibujo</span>
+            </button>
         </div>
 
         <!-- Caja de Resultados -->
@@ -293,6 +308,16 @@
             <p id="tttStatus" class="text-base font-bold mb-3 min-h-[1.5rem]">Te toca: ❌</p>
             <div id="tttBoard" class="grid grid-cols-3 gap-2 max-w-[280px] mx-auto"></div>
             <div id="tttScore" class="flex justify-center gap-4 mt-4 text-xs text-slate-300"></div>
+        </div>
+
+        <!-- Zona de dibujo: lápiz blanco con grosor ajustable -->
+        <div id="drawPanel" class="hidden p-2 rounded-2xl bg-black/30 mb-4">
+            <canvas id="drawCanvas" aria-label="Hoja para dibujar"></canvas>
+            <div class="flex items-center gap-3 px-2 pt-1">
+                <label for="drawSize" class="text-sm font-semibold">Grosor</label>
+                <input id="drawSize" type="range" min="1" max="40" step="1" value="6">
+                <span class="w-10 h-10 flex items-center justify-center shrink-0"><span id="drawDot"></span></span>
+            </div>
         </div>
 
         <!-- Botones de Acción Principal -->
@@ -2156,7 +2181,7 @@
          * Actualiza el contador de elementos restantes sin repetir
          */
         function updateRemaining() {
-            if (currentCategory === 'gato') {
+            if (currentCategory === 'gato' || currentCategory === 'dibujo') {
                 remainingEl.textContent = '∞';
                 return;
             }
@@ -2174,6 +2199,10 @@
         // 4. LÓGICA PRINCIPAL DE INVOCACIÓN
         // ==========================================
         function invokeChaos() {
+            if (currentCategory === 'dibujo') {
+                drawing.clear();
+                return;
+            }
             if (currentCategory === 'gato') {
                 tttNewGame();
                 return;
@@ -2682,6 +2711,148 @@
             saveState();
         });
 
+        // ==========================================
+        // ZONA DE DIBUJO (lápiz blanco)
+        // ==========================================
+        const drawing = (() => {
+            const DRAW_KEY = 'oraculo-del-caos-dibujo-v1'; // aparte del progreso de la app
+            const cv = document.getElementById('drawCanvas');
+            const g = cv.getContext('2d');
+            const slider = document.getElementById('drawSize');
+            const dot = document.getElementById('drawDot');
+            let strokes = [];     // { w, p: [x, y, x, y...] } en proporción al ancho; null = hoja nueva
+            let live = null;      // trazo en curso
+            let liveId = null;
+            let width = 0;
+
+            try {
+                const d = JSON.parse(localStorage.getItem(DRAW_KEY) || 'null');
+                if (d && Array.isArray(d.strokes)) strokes = d.strokes.filter(k => k && Array.isArray(k.p));
+                if (d && d.size) slider.value = d.size;
+            } catch (e) {}
+
+            function save() {
+                try {
+                    const data = JSON.stringify({ size: +slider.value, strokes: strokes.slice(strokes.lastIndexOf(null) + 1) });
+                    // Un dibujo enorme no debe llenar el espacio del progreso guardado
+                    if (data.length < 1500000) localStorage.setItem(DRAW_KEY, data);
+                } catch (e) {}
+            }
+
+            // Dibuja el trazo desde el punto "from", con curvas suaves
+            function paint(k, from) {
+                const p = k.p, n = p.length / 2, W = width;
+                g.strokeStyle = g.fillStyle = '#ffffff';
+                g.lineWidth = k.w * W;
+                g.lineCap = g.lineJoin = 'round';
+                if (from === 0) {
+                    g.beginPath();
+                    g.arc(p[0] * W, p[1] * W, k.w * W / 2, 0, Math.PI * 2);
+                    g.fill();
+                }
+                const mid = i => [(p[2 * i - 2] + p[2 * i]) / 2 * W, (p[2 * i - 1] + p[2 * i + 1]) / 2 * W];
+                for (let i = Math.max(1, from); i < n; i++) {
+                    g.beginPath();
+                    if (i === 1) {
+                        g.moveTo(p[0] * W, p[1] * W);
+                        g.lineTo(...mid(1));
+                    } else {
+                        g.moveTo(...mid(i - 1));
+                        g.quadraticCurveTo(p[2 * i - 2] * W, p[2 * i - 1] * W, ...mid(i));
+                    }
+                    g.stroke();
+                }
+            }
+
+            function finish(k) { // último tramo hasta donde se levantó el dedo
+                const p = k.p, n = p.length;
+                if (n < 4) return;
+                g.beginPath();
+                g.moveTo((p[n - 4] + p[n - 2]) / 2 * width, (p[n - 3] + p[n - 1]) / 2 * width);
+                g.lineTo(p[n - 2] * width, p[n - 1] * width);
+                g.stroke();
+            }
+
+            function redraw() {
+                g.clearRect(0, 0, cv.width, cv.height);
+                strokes.slice(strokes.lastIndexOf(null) + 1).forEach(k => { paint(k, 0); finish(k); });
+                if (live) paint(live, 0);
+            }
+
+            function fit() {
+                const w = cv.clientWidth, h = cv.clientHeight;
+                if (!w || w === width) return;
+                const dpr = window.devicePixelRatio || 1;
+                width = w;
+                cv.width = Math.round(w * dpr);
+                cv.height = Math.round(h * dpr);
+                g.setTransform(dpr, 0, 0, dpr, 0, 0);
+                redraw();
+            }
+
+            function addPoint(e) {
+                const r = cv.getBoundingClientRect();
+                const x = +((e.clientX - r.left) / r.width).toFixed(4);
+                const y = +((e.clientY - r.top) / r.width).toFixed(4);
+                const p = live.p, n = p.length;
+                if (n && Math.hypot(x - p[n - 2], y - p[n - 1]) * width < 1.5) return;
+                p.push(x, y);
+            }
+
+            cv.addEventListener('pointerdown', e => {
+                if (live || e.button > 0) return; // un solo dedo a la vez
+                e.preventDefault();
+                fit();
+                try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+                liveId = e.pointerId;
+                live = { w: +(slider.value / width).toFixed(4), p: [] };
+                addPoint(e);
+                paint(live, 0);
+            });
+            cv.addEventListener('pointermove', e => {
+                if (!live || e.pointerId !== liveId) return;
+                const from = live.p.length / 2;
+                const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+                (all.length ? all : [e]).forEach(addPoint);
+                if (live.p.length / 2 > from) paint(live, from);
+            });
+            function end(e) {
+                if (!live || e.pointerId !== liveId) return;
+                finish(live);
+                strokes.push(live);
+                live = null;
+                save();
+            }
+            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, end));
+            // iPhone: que la pantalla no se mueva ni salga la lupa mientras se dibuja
+            ['touchstart', 'touchmove'].forEach(ev =>
+                cv.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+
+            function showSize() { dot.style.width = dot.style.height = `${slider.value}px`; }
+            slider.addEventListener('input', showSize);
+            slider.addEventListener('change', save);
+            window.addEventListener('resize', fit);
+            showSize();
+
+            return {
+                show: fit,
+                clear() {
+                    if (live || !strokes.length || strokes[strokes.length - 1] === null) return;
+                    strokes.push(null);
+                    redraw();
+                    save();
+                    showToast('Hoja nueva. Toca ↩️ para recuperar tu dibujo');
+                },
+                undo() {
+                    if (live) return;
+                    if (!strokes.length) { showToast('No hay nada que deshacer'); return; }
+                    strokes.pop();
+                    redraw();
+                    save();
+                }
+            };
+        })();
+
         catButtons.forEach(btn => {
             btn.addEventListener('click', () => {
                 catButtons.forEach(b => {
@@ -2692,9 +2863,15 @@
                 btn.classList.add('bg-white', 'text-slate-950');
                 currentCategory = btn.dataset.cat;
                 const isGame = currentCategory === 'gato';
-                resultBox.classList.toggle('hidden', isGame);
+                const isDraw = currentCategory === 'dibujo';
+                resultBox.classList.toggle('hidden', isGame || isDraw);
+                document.getElementById('drawPanel').classList.toggle('hidden', !isDraw);
+                copyBtn.textContent = isDraw ? '↩️' : '📋';
+                copyBtn.title = isDraw ? 'Deshacer' : 'Copiar';
+                copyBtn.setAttribute('aria-label', copyBtn.title);
+                if (isDraw) drawing.show();
                 document.getElementById('tttPanel').classList.toggle('hidden', !isGame);
-                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : '✨ Invocar';
+                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : isDraw ? '📄 Hoja nueva' : '✨ Invocar';
                 if (isGame && !tttStarted) tttNewGame();
                 updateRemaining();
             });
@@ -2704,13 +2881,14 @@
 
         // Atajo con la barra espaciadora
         document.addEventListener('keydown', (e) => {
-            if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') {
+            if (e.code === 'Space' && currentCategory !== 'dibujo' && document.activeElement.tagName !== 'BUTTON') {
                 e.preventDefault();
                 invokeChaos();
             }
         });
 
         copyBtn.addEventListener('click', () => {
+            if (currentCategory === 'dibujo') { drawing.undo(); return; }
             if (currentCategory === 'gato') {
                 copyToClipboard(`⭕❌ Tic Tac Toe en el Oráculo del Caos — ${document.getElementById('tttScore').innerText.replace(/\n/g, ' ')}`, '¡Marcador copiado!');
                 return;
