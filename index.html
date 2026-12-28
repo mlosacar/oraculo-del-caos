@@ -2063,99 +2063,6 @@
             return (r || Promise.resolve()).then(() => { p.ready = true; });
         }
 
-        /**
-         * Roce del lápiz y del borrador: mientras el dedo se mueve suenan clips cortos
-         * que se relevan entre varios reproductores. Si uno falla, el siguiente entra
-         * enseguida, así que un trazo nunca se queda mudo por un solo fallo.
-         */
-        const RUB = {
-            pencil: { high: 0.55, low: 0.12, vol: 0.5 },   // rasposo
-            eraser: { high: 0.16, low: 0.035, vol: 0.65 }  // más grave y suave
-        };
-        const RUB_PLAYERS = 4, RUB_CLIP = 0.32, RUB_EVERY = 150;
-        let rubPlayers = [];
-        let rubTool = 'pencil';
-        let rubTimer = null;
-        let rubLastMove = 0;
-        let rubNext = 0;
-
-        function rubUrl(tool, i) {
-            const key = `roce-${tool}-${i}`;
-            if (soundUrls[key]) return soundUrls[key];
-            const f = RUB[tool], len = Math.floor(SOUND_RATE * RUB_CLIP);
-            const mix = new Float32Array(len);
-            let a = 0, b = 0, grain = 0.8, goal = 0.8, peak = 0;
-            for (let n = -2000; n < len; n++) {
-                a += (Math.random() * 2 - 1 - a) * f.high;
-                b += (a - b) * f.low;
-                if (n % 700 === 0) goal = 0.6 + Math.random() * 0.4;
-                grain += (goal - grain) * 0.005;
-                if (n < 0) continue;
-                // Entra y sale suave para que los clips se encadenen
-                const t = n / len;
-                mix[n] = (a - b) * grain * Math.min(1, t / 0.15, (1 - t) / 0.45);
-                peak = Math.max(peak, Math.abs(mix[n]));
-            }
-            for (let n = 0; n < len; n++) mix[n] *= f.vol / peak;
-            return soundUrls[key] = wavUrl(mix);
-        }
-        function rubLoad(p, i) {
-            p.el.src = rubUrl(rubTool, i);
-            p.el.load();
-            p.started = 0;
-        }
-        // Se llama dentro de un toque: activa los reproductores nuevos o los que fallaron
-        function rubPrepare(silence) {
-            for (let i = 0; i < RUB_PLAYERS; i++) {
-                if (!rubPlayers[i]) rubPlayers[i] = newPlayer();
-                const p = rubPlayers[i];
-                if (p.ready || p.waking) continue;
-                p.waking = true;
-                const done = () => { p.waking = false; if (rubPlayers[i] === p) rubLoad(p, i); };
-                startPlayer(p, silence).then(done, done);
-            }
-        }
-        function rubSetTool(tool) {
-            if (tool === rubTool) return;
-            rubStop();
-            rubTool = tool;
-            rubPlayers.forEach((p, i) => { if (!p.waking) rubLoad(p, i); });
-        }
-        function rubPlayOne() {
-            for (let k = 0; k < rubPlayers.length; k++) {
-                const i = rubNext++ % rubPlayers.length;
-                const p = rubPlayers[i];
-                if (p.waking) continue;
-                const age = performance.now() - p.started;
-                if (p.started && !p.el.ended) {
-                    if (age < 900) continue;     // todavía está sonando
-                    rubPlayers[i] = newPlayer(); // se quedó trabado: se activa al levantar el dedo
-                    continue;
-                }
-                if (!p.el.src) continue;
-                p.started = performance.now();
-                Promise.resolve(p.el.play()).catch(() => {
-                    p.started = 0;
-                    p.ready = false;             // el próximo toque lo vuelve a activar
-                });
-                return;
-            }
-        }
-        function rubTick() {
-            rubTimer = null;
-            if (!soundEnabled || performance.now() - rubLastMove > 130) return;
-            rubPlayOne();
-            rubTimer = setTimeout(rubTick, RUB_EVERY);
-        }
-        function rubMove() {
-            rubLastMove = performance.now();
-            if (!rubTimer) rubTick();
-        }
-        function rubStop() { // el último clip termina solo, sin corte brusco
-            clearTimeout(rubTimer);
-            rubTimer = null;
-        }
-
         // iPhone solo deja sonar lo que se activó con un toque: se preparan todos en el primero
         function unlockAudio() {
             if (!soundEnabled) return;
@@ -2167,7 +2074,6 @@
             players.forEach(p => {
                 if (!p.ready && p.el.paused) startPlayer(p, silence).catch(() => {});
             });
-            if (currentCategory === 'dibujo') rubPrepare(silence);
         }
         ['touchend', 'click', 'keydown'].forEach(ev =>
             document.addEventListener(ev, unlockAudio, { passive: true, capture: true })
@@ -2177,7 +2083,6 @@
         function dropPlayers() {
             players.forEach(p => { try { p.el.pause(); } catch (e) {} });
             players = [];
-            rubStop();
         }
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') dropPlayers();
@@ -2919,7 +2824,6 @@
                 if (tool === 'eraser') live.e = 1;
                 addPoint(e);
                 paint(live, 0);
-                rubMove();
             });
             cv.addEventListener('pointermove', e => {
                 if (!live || e.pointerId !== liveId) return;
@@ -2928,7 +2832,6 @@
                 (all.length ? all : [e]).forEach(addPoint);
                 if (live.p.length / 2 > from) {
                     paint(live, from);
-                    rubMove();
                 }
             });
             function end(e) {
@@ -2936,7 +2839,6 @@
                 finish(live);
                 strokes.push(live);
                 live = null;
-                rubStop();
                 save();
             }
             ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, end));
@@ -2947,7 +2849,6 @@
             function showSize() { dot.style.width = dot.style.height = `${slider.value}px`; }
             function setTool(name) {
                 tool = name;
-                rubSetTool(name);
                 slider.value = sizes[name];
                 dot.classList.toggle('erase', name === 'eraser');
                 toolButtons.forEach(b => {
@@ -2998,7 +2899,7 @@
                 copyBtn.textContent = isDraw ? '↩️' : '📋';
                 copyBtn.title = isDraw ? 'Deshacer' : 'Copiar';
                 copyBtn.setAttribute('aria-label', copyBtn.title);
-                if (isDraw) { drawing.show(); unlockAudio(); }
+                if (isDraw) drawing.show();
                 document.getElementById('tttPanel').classList.toggle('hidden', !isGame);
                 document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : isDraw ? '📄 Hoja nueva' : '✨ Invocar';
                 if (isGame && !tttStarted) tttNewGame();
