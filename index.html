@@ -287,7 +287,7 @@
             </button>
             <button data-cat="clics" class="cat-btn cat-wide bg-white/10 transition cursor-pointer">
                 <span class="cat-icon">👆</span>
-                <span class="cat-name">Clics en 10 s</span>
+                <span class="cat-name">Clics en 5 s</span>
             </button>
         </div>
 
@@ -328,11 +328,11 @@
             <div id="tttScore" class="flex justify-center gap-4 mt-4 text-xs text-slate-300"></div>
         </div>
 
-        <!-- Minijuego: cuántos clics en 10 segundos -->
+        <!-- Minijuego: cuántos clics en 5 segundos -->
         <div id="clickPanel" class="hidden p-4 rounded-2xl bg-black/30 mb-4">
             <div class="flex items-center gap-3 mb-3">
                 <div class="flex-1 h-2 rounded-full bg-white/15"><div id="clickBar"></div></div>
-                <span class="text-sm font-bold" style="font-variant-numeric: tabular-nums;">⏱️ <span id="clickTime">10.0</span> s</span>
+                <span class="text-sm font-bold" style="font-variant-numeric: tabular-nums;">⏱️ <span id="clickTime">5.0</span> s</span>
             </div>
             <button id="clickPad" aria-label="Toca aquí lo más rápido que puedas">
                 <span id="clickCount">0</span>
@@ -3289,11 +3289,11 @@
         });
 
         // ==========================================
-        // MINIJUEGO: CLICS EN 10 SEGUNDOS
+        // MINIJUEGO: CLICS EN 5 SEGUNDOS
         // ==========================================
         const clickGame = (() => {
-            const CLICK_KEY = 'oraculo-del-caos-clics-v1'; // el récord va aparte del progreso
-            const GAME_MS = 10000, REST_MS = 1500;
+            const CLICK_KEY = 'oraculo-del-caos-clics-5s-v1'; // el récord va aparte del progreso (los de 10 s no se comparan)
+            const GAME_MS = 5000, REST_MS = 1500;
             const $ = id => document.getElementById(id);
             const pad = $('clickPad'), countEl = $('clickCount'), hint = $('clickHint');
             let state = 'listo'; // listo → jugando → fin
@@ -3318,7 +3318,7 @@
                 state = 'fin';
                 endedAt = performance.now();
                 showTime(0);
-                const speed = (count / 10).toFixed(1);
+                const speed = (count / (GAME_MS / 1000)).toFixed(1);
                 const record = count > best;
                 if (record) {
                     best = count;
@@ -3374,7 +3374,7 @@
                 reset,
                 copy() {
                     if (!best) { showToast('Primero juega una partida'); return; }
-                    copyToClipboard(`👆 Mi récord en el Oráculo del Caos: ${best} clics en 10 segundos. ¿Me ganas?`, '¡Récord copiado!');
+                    copyToClipboard(`👆 Mi récord en el Oráculo del Caos: ${best} clics en 5 segundos. ¿Me ganas?`, '¡Récord copiado!');
                 }
             };
         })();
