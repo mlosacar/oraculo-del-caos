@@ -107,6 +107,34 @@
         .ttt-mark { animation: markIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         .seg-btn.on { background: #fff; color: #020617; }
 
+        /* Rompecabezas */
+        #puzGrid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;
+            height: 250px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            align-content: start; padding: 2px;
+        }
+        .puz-card {
+            position: relative; height: 0; padding-bottom: 100%; border-radius: 0.625rem; overflow: hidden;
+            background: rgba(255, 255, 255, 0.1); outline: 1px solid rgba(255, 255, 255, 0.4); cursor: pointer;
+        }
+        .puz-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .puz-card span {
+            position: absolute; left: 3px; bottom: 3px; padding: 1px 4px; border-radius: 6px;
+            background: rgba(0, 0, 0, 0.7); font-size: 0.6875rem; font-weight: 700; line-height: 1.3;
+        }
+        .puz-card i { display: none; position: absolute; right: 2px; top: 2px; font-style: normal; font-size: 0.9rem; line-height: 1; }
+        .puz-card.done i { display: block; }
+        #puzTable {
+            position: fixed; inset: 0; z-index: 45; background: var(--bg-main);
+            display: flex; flex-direction: column;
+            padding: max(0.5rem, env(safe-area-inset-top)) 0 max(0.25rem, env(safe-area-inset-bottom));
+        }
+        #puzTable.hidden { display: none; }
+        #puzCanvas { flex: 1; min-height: 0; width: 100%; touch-action: none; cursor: grab; }
+        .puz-btn { min-width: 44px; height: 44px; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.1); font-weight: 700; cursor: pointer; }
+        #puzGhost[aria-pressed="false"] { opacity: 0.45; }
+        #puzWin { position: absolute; left: 1rem; right: 1rem; bottom: max(2.5rem, env(safe-area-inset-bottom)); text-align: center; }
+
         /* Minijuego de clics */
         #clickPad {
             width: 100%; height: 190px; border-radius: 1rem;
@@ -139,6 +167,8 @@
         #drawPanel,
         #clickPanel,
         #clickPad,
+        #puzPanel,
+        .puz-btn,
         #autoPanel,
         #autoDone,
         #copyBtn,
@@ -157,10 +187,12 @@
             border-radius: 0.875rem;
             line-height: 1.25;
         }
-        .cat-wide { grid-column: span 2; flex-direction: row; justify-content: center; gap: 0.5rem; min-height: 44px; }
+        .cat-btn { grid-column: span 3; }
+        .cat-btn.cat-wide { grid-column: span 4; }
         .cat-icon { font-size: 1.25rem; line-height: 1.5rem; }
         .cat-name { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
         .cat-count { font-size: 0.6875rem; opacity: 0.7; }
+        @media (max-width: 359px) { .cat-name { font-size: 0.59rem; } }
         .cat-btn.bg-white, .seg-btn.on { border-color: #ffffff !important; }
         .quiz-opt.border-emerald-300 { border: 1px solid #6ee7b7 !important; }
         .quiz-opt.border-red-300 { border: 1px solid #fca5a5 !important; }
@@ -240,7 +272,7 @@
         .mode-3d #clickPad.hit { translate: 0 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
 
         /* Pantallas hundidas y colores como esferas */
-        .mode-3d #resultBox, .mode-3d #tttPanel, .mode-3d #clickPanel, .mode-3d #drawPanel {
+        .mode-3d #resultBox, .mode-3d #tttPanel, .mode-3d #puzPanel, .mode-3d #clickPanel, .mode-3d #drawPanel {
             box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
         }
         .mode-3d .theme-btn, .mode-3d .auto-theme-btn:not(.on) {
@@ -305,7 +337,7 @@
         </div>
 
         <!-- Selector de Categorías -->
-        <div class="grid grid-cols-4 gap-2 mb-4" id="categoryButtons">
+        <div class="grid grid-cols-12 gap-2 mb-4" id="categoryButtons">
             <button data-cat="todo" class="cat-btn active bg-white text-slate-950 transition cursor-pointer">
                 <span class="cat-icon">🎲</span>
                 <span class="cat-name">Todo</span>
@@ -349,10 +381,17 @@
             <button data-cat="dibujo" class="cat-btn cat-wide bg-white/10 transition cursor-pointer">
                 <span class="cat-icon">✏️</span>
                 <span class="cat-name">Zona de dibujo</span>
+                <span class="cat-count">lápiz</span>
             </button>
             <button data-cat="clics" class="cat-btn cat-wide bg-white/10 transition cursor-pointer">
                 <span class="cat-icon">👆</span>
                 <span class="cat-name">Clics en 5 s</span>
+                <span class="cat-count">juego</span>
+            </button>
+            <button data-cat="rompe" class="cat-btn cat-wide bg-white/10 transition cursor-pointer">
+                <span class="cat-icon">🧩</span>
+                <span class="cat-name">Rompecabezas</span>
+                <span class="cat-count">200</span>
             </button>
         </div>
 
@@ -391,6 +430,12 @@
             <p id="tttStatus" class="text-base font-bold mb-3 min-h-[1.5rem]">Te toca: ❌</p>
             <div id="tttBoard" class="grid grid-cols-3 gap-2 max-w-[280px] mx-auto"></div>
             <div id="tttScore" class="flex justify-center gap-4 mt-4 text-xs text-slate-300"></div>
+        </div>
+
+        <!-- Rompecabezas: galería -->
+        <div id="puzPanel" class="hidden p-3 rounded-2xl bg-black/30 mb-4">
+            <p class="text-sm mb-2">Elige uno. Armados: <strong><span id="puzDone">0</span> de 200</strong></p>
+            <div id="puzGrid"></div>
         </div>
 
         <!-- Minijuego: cuántos clics en 5 segundos -->
@@ -442,6 +487,26 @@
         </div>
         <button id="resetBtn" class="mt-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-white/80 active:scale-95 transition cursor-pointer">🔄 Empezar de cero</button>
     </main>
+
+    <!-- Rompecabezas: mesa de juego a pantalla completa -->
+    <div id="puzTable" class="hidden">
+        <div class="flex items-center gap-2 px-3 pb-1">
+            <button id="puzClose" class="puz-btn" aria-label="Cerrar">✕</button>
+            <div class="flex-1 min-w-0 text-center leading-tight">
+                <div id="puzTitle" class="font-bold truncate"></div>
+                <div id="puzLeft" class="text-xs text-white/70"></div>
+            </div>
+            <button id="puzGhost" class="puz-btn" aria-label="Ver la imagen de guía" aria-pressed="true">👁️</button>
+        </div>
+        <canvas id="puzCanvas" aria-label="Mesa del rompecabezas"></canvas>
+        <div id="puzWin" class="hidden">
+            <p id="puzWinText" class="text-lg font-bold mb-4"></p>
+            <div class="flex gap-2">
+                <button id="puzNext" class="btn-accent flex-1 py-4 rounded-2xl font-bold cursor-pointer">🧩 Otro</button>
+                <button id="puzBack" class="puz-btn px-5" style="height: auto;">Ver todos</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Notificación flotante (Toast) en lugar de alert() -->
     <div id="redFlash" class="fixed inset-0 bg-red-600 pointer-events-none z-40"></div>
@@ -2821,7 +2886,7 @@
          * Actualiza el contador de elementos restantes sin repetir
          */
         function updateRemaining() {
-            if (['gato', 'dibujo', 'clics'].includes(currentCategory)) {
+            if (['gato', 'dibujo', 'clics', 'rompe'].includes(currentCategory)) {
                 remainingEl.textContent = '∞';
                 return;
             }
@@ -2839,6 +2904,10 @@
         // 4. LÓGICA PRINCIPAL DE INVOCACIÓN
         // ==========================================
         function invokeChaos() {
+            if (currentCategory === 'rompe') {
+                puzzles.random();
+                return;
+            }
             if (currentCategory === 'clics') {
                 clickGame.reset();
                 return;
@@ -3356,6 +3425,456 @@
         });
 
         // ==========================================
+        // ROMPECABEZAS: 200 imágenes de 10 a 20 piezas
+        // ==========================================
+        const puzzles = (() => {
+            const PUZ_KEY = 'oraculo-del-caos-rompecabezas-v1'; // aparte del progreso de la app
+            // 20 mundos con 10 protagonistas cada uno. h: tonos del cielo, g: tono del suelo
+            const WORLDS = [
+                { bg: 'mar', h: [190, 225], g: 45, props: '🐚🐟🌿⭐🐠', who: '🐙 Pulpo curioso|🐡 Pez globo|🦈 Tiburón amable|🐬 Delfín juguetón|🐳 Ballena feliz|🦑 Calamar gigante|🦞 Langosta elegante|🐢 Tortuga marina|🦐 Camarón bailarín|🧜‍♀️ Sirena del arrecife' },
+                { bg: 'espacio', h: [245, 290], g: 265, props: '⭐🌟✨💫🌙', who: '🚀 Cohete veloz|🛸 Platillo volador|👩‍🚀 Astronauta valiente|👽 Extraterrestre amigo|🪐 Planeta con anillos|🛰️ Satélite explorador|🌍 La Tierra|☄️ Cometa brillante|🌕 Luna llena|🤖 Robot espacial' },
+                { bg: 'colinas', h: [95, 160], g: 130, props: '🌴🌿🍃🌺🍌', who: '🐒 Mono travieso|🦜 Loro de colores|🐅 Tigre de la selva|🐆 Leopardo veloz|🦍 Gorila fuerte|🐍 Serpiente verde|🦎 Lagartija rápida|🐊 Cocodrilo dormilón|🦥 Perezoso tranquilo|🦧 Orangután sabio' },
+                { bg: 'colinas', h: [28, 50], g: 60, props: '🌾🌳🦅☁️🌿', who: '🦁 León rey|🐘 Elefante gigante|🦒 Jirafa alta|🦓 Cebra rayada|🦏 Rinoceronte|🦛 Hipopótamo|🐃 Búfalo|🐗 Jabalí|🦔 Erizo viajero|🦩 Flamenco rosado' },
+                { bg: 'montes', h: [200, 215], g: 205, nieve: true, props: '🌲❄️☃️🌨️🎄', who: '🐧 Pingüino|⛄ Muñeco de nieve|🐺 Lobo del norte|🦊 Zorro en la nieve|🛷 Trineo|⛷️ Esquiador|🏂 Snowboard|⛸️ Patines de hielo|🦉 Búho nevado|🐻 Oso de montaña' },
+                { bg: 'colinas', h: [195, 205], g: 95, props: '🌾🌽🥕🌳🌼', who: '🐄 Vaca lechera|🐖 Cerdito|🐑 Oveja lanuda|🐓 Gallo cantor|🐎 Caballo al galope|🐐 Cabra saltarina|🦆 Pato de la granja|🚜 Tractor|🐕 Perro pastor|🐇 Conejo saltarín' },
+                { bg: 'colinas', h: [175, 330], g: 110, props: '🌸🌼🍀🌷🍄', who: '🦋 Mariposa|🐝 Abeja trabajadora|🐞 Mariquita|🐌 Caracol paseador|🌻 Girasol|🌹 Rosa roja|🐛 Oruga|🌺 Flor tropical|🐿️ Ardilla|🌵 Cactus florido' },
+                { bg: 'lunares', h: [325, 350], g: 300, props: '🍬🍓🍒🍭🍡', who: '🍰 Rebanada de pastel|🧁 Panquecito|🍩 Dona glaseada|🍦 Helado|🍪 Galleta|🎂 Pastel de cumpleaños|🍫 Chocolate|🍮 Flan|🍨 Copa de helado|🥧 Tarta casera' },
+                { bg: 'rayos', h: [50, 85], g: 40, props: '🍃🌿🍋🍏🍑', who: '🍎 Manzana roja|🍌 Plátano|🍓 Fresa|🍉 Sandía|🍍 Piña|🥝 Kiwi|🍇 Uvas|🍊 Mandarina|🍒 Cerezas|🥭 Mango' },
+                { bg: 'ciudad', h: [205, 30], g: 220, props: '☁️🌳🏢🚏🌳', who: '🚒 Camión de bomberos|🚌 Autobús|🚕 Taxi|🚓 Patrulla|🚑 Ambulancia|🏎️ Auto de carreras|🚲 Bicicleta|🛵 Motoneta|🚦 Semáforo|🚂 Tren de vapor' },
+                { bg: 'nubes', h: [200, 185], g: 200, props: '☁️🐦⛅☁️🎈', who: '✈️ Avión|🚁 Helicóptero|🪁 Cometa de papel|🌈 Arcoíris|🕊️ Paloma|🛩️ Avioneta|🦢 Cisne|🪂 Paracaidista|🌞 Sol sonriente|🦅 Águila' },
+                { bg: 'montes', h: [12, 40], g: 15, props: '🌴🌿🦴🔥🌋', who: '🦖 Tiranosaurio|🦕 Dinosaurio cuellilargo|🌋 Volcán|🥚 Huevo misterioso|🦴 Fósil|🐉 Dragón volador|🐲 Cabeza de dragón|🗿 Estatua de piedra|🔥 Fogata gigante|🦂 Escorpión' },
+                { bg: 'castillo', h: [265, 330], g: 120, props: '⭐🌹✨🌳💜', who: '🏰 Castillo|👑 Corona|🦄 Unicornio|🧙 Mago|🧚 Hada|🤴 Príncipe|👸 Princesa|🗡️ Espada del héroe|🛡️ Escudo|🧝 Elfo del bosque' },
+                { bg: 'playa', h: [190, 200], g: 42, props: '🐚⭐☀️🌴🍉', who: '🏖️ Día de playa|🏄 Surfista|🐚 Concha|🦀 Cangrejo|🌴 Palmera|🥥 Coco|🏐 Voleibol|⛵ Velero|🏝️ Isla desierta|🤿 Buceo' },
+                { bg: 'rayos', h: [270, 210], g: 280, props: '🎵🎶🎼🎵🎶', who: '🎸 Guitarra|🎹 Piano|🥁 Tambor|🎺 Trompeta|🎻 Violín|🎷 Saxofón|🎤 Micrófono|🎧 Audífonos|📻 Radio|🪕 Banjo' },
+                { bg: 'cuadros', h: [140, 175], g: 120, props: '🏅🎽⭐👟🏁', who: '⚽ Fútbol|🏀 Baloncesto|🏈 Fútbol americano|⚾ Béisbol|🎾 Tenis|🏓 Ping-pong|🥊 Guante de boxeo|🎳 Bolos|🏆 Trofeo|🛹 Patineta' },
+                { bg: 'rayos', h: [0, 45], g: 350, props: '🎊🍿⭐🎟️🎶', who: '🎪 Carpa de circo|🤹 Malabarista|🎡 Rueda de la fortuna|🎢 Montaña rusa|🎠 Carrusel|🎈 Globo|🎁 Regalo sorpresa|🎉 Fiesta|🤡 Payaso|🎭 Teatro' },
+                { bg: 'dunas', h: [35, 15], g: 36, props: '🌵☀️🦎🌵🐍', who: '🐪 Camello|🤠 Vaquero|🐫 Camello de dos jorobas|🏺 Vasija antigua|⛺ Campamento|🧭 Brújula|🗺️ Mapa del tesoro|💎 Diamante|🐂 Toro|🏜️ Paisaje del desierto' },
+                { bg: 'cuadros', h: [185, 215], g: 200, props: '⚛️🧫🔋📐💊', who: '🔬 Microscopio|🧪 Tubo de ensayo|🧬 ADN|🔭 Telescopio|🧲 Imán|⚗️ Alambique|🩺 Estetoscopio|🧠 Cerebro|💡 Gran idea|🦠 Microbio' },
+                { bg: 'noche', h: [260, 235], g: 280, props: '🦇⭐🕸️🍬🌲', who: '🎃 Calabaza|👻 Fantasma amistoso|🧟 Zombi despistado|🧛 Vampiro|🕷️ Araña|🐈 Gato nocturno|🕯️ Vela|🌙 Luna creciente|🗝️ Llave secreta|🐸 Rana encantada' }
+            ];
+            const list = [];
+            for (let k = 0; k < 10; k++) WORLDS.forEach(w => { // se alternan los mundos
+                const [emoji, ...name] = w.who.split('|')[k].split(' ');
+                const id = list.length;
+                list.push({ id, w, emoji, name: name.join(' '), n: 10 + (id * 7 + k * 3) % 11 });
+            });
+
+            // Azar fijo: el mismo rompecabezas siempre se ve y se corta igual
+            function seeded(a) {
+                a = (a + 1) * 2654435761 >>> 0;
+                return () => {
+                    a = a + 0x6D2B79F5 | 0;
+                    let t = Math.imul(a ^ a >>> 15, 1 | a);
+                    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+                };
+            }
+
+            // ---------- Imagen (lienzo de 1000 × 1000) ----------
+            function paintScene(c, size, puz) {
+                const R = seeded(puz.id), { w } = puz;
+                const shift = (R() - 0.5) * 30;
+                const dark = w.bg === 'espacio' || w.bg === 'noche';
+                const col = (h, s, l, a = 1) => `hsla(${(h + shift + 720) % 360}, ${s}%, ${l}%, ${a})`;
+                const tri = (...p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.fill(); };
+                const disc = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+                const wavy = (y, amp, len, ph) => {
+                    c.beginPath(); c.moveTo(0, 1000);
+                    for (let x = 0; x <= 1000; x += 20) c.lineTo(x, y + Math.sin(x / len + ph) * amp);
+                    c.lineTo(1000, 1000); c.fill();
+                };
+                c.save();
+                c.scale(size / 1000, size / 1000);
+                const sky = c.createLinearGradient(0, 0, R() * 400, 1000);
+                sky.addColorStop(0, col(w.h[0], 75, dark ? 16 : 58));
+                sky.addColorStop(1, col(w.h[1], 75, dark ? 32 : 80));
+                c.fillStyle = sky;
+                c.fillRect(0, 0, 1000, 1000);
+                const sx = R() < 0.5 ? 170 + R() * 120 : 720 + R() * 120, ph = R() * 6;
+                const sun = () => { c.fillStyle = 'hsla(48, 100%, 80%, 0.5)'; disc(sx, 170, 115); c.fillStyle = 'hsl(48, 100%, 68%)'; disc(sx, 170, 80); };
+                if (w.bg === 'espacio' || w.bg === 'noche') {
+                    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; disc(R() * 1000, R() * 1000, 2 + R() * 4); }
+                    if (w.bg === 'espacio') {
+                        [[0.14, 330], [0.85, 190], [0.75, 40]].forEach(([x, h], i) => {
+                            const y = 160 + R() * 680, r = 70 + R() * 70;
+                            c.fillStyle = col(h, 70, 60); disc(x * 1000, y, r);
+                            c.fillStyle = col(h, 70, 45); disc(x * 1000 + r * 0.3, y + r * 0.25, r * 0.28); disc(x * 1000 - r * 0.4, y - r * 0.2, r * 0.18);
+                        });
+                    } else {
+                        c.fillStyle = 'hsl(50, 90%, 85%)'; disc(sx, 180, 110);
+                        [[720, 14], [830, 8]].forEach(([y, l], i) => { c.fillStyle = col(w.g, 50, l); wavy(y, 45, 130, ph + i * 2); });
+                    }
+                } else if (w.bg === 'mar') {
+                    for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(255,255,255,0.12)'; const x = i * 190 + R() * 80; tri(x, 0, x + 70, 0, x - 60, 1000, x - 230, 1000); }
+                    for (let i = 0; i < 28; i++) { c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 5; c.beginPath(); c.arc(R() * 1000, R() * 800, 8 + R() * 24, 0, 7); c.stroke(); }
+                    c.fillStyle = col(w.g, 60, 70); wavy(850, 30, 110, ph);
+                } else if (w.bg === 'colinas') {
+                    sun();
+                    [[560, 62], [680, 50], [800, 40], [900, 30]].forEach(([y, l], i) => { c.fillStyle = col(w.g + i * 9, 55, l); wavy(y, 50, 110 + i * 35, ph + i * 1.9); });
+                } else if (w.bg === 'dunas') {
+                    sun();
+                    [[540, 70], [670, 60], [790, 50], [900, 40]].forEach(([y, l], i) => { c.fillStyle = col(w.g, 70, l); wavy(y, 65, 150 + i * 30, ph + i * 2.3); });
+                } else if (w.bg === 'montes') {
+                    sun();
+                    for (let i = 0; i < 5; i++) {
+                        const x = i * 240 + R() * 60 - 20, y = 230 + R() * 200;
+                        c.fillStyle = col(w.g, 40, 34 + i % 3 * 9); tri(x, y, x + 280, 850, x - 280, 850);
+                        c.fillStyle = w.nieve ? '#fff' : 'hsl(22, 100%, 58%)'; tri(x, y, x + 70, y + 150, x + 20, y + 115, x - 25, y + 160, x - 70, y + 150);
+                    }
+                    c.fillStyle = w.nieve ? '#eef6ff' : col(w.g + 10, 55, 30); wavy(790, 35, 130, ph);
+                    c.fillStyle = w.nieve ? '#d5e6fa' : col(w.g, 60, 22); wavy(900, 25, 90, ph + 2);
+                } else if (w.bg === 'ciudad') {
+                    sun();
+                    for (let i = 0; i < 9; i++) {
+                        const x = i * 115 - 10, top = 270 + R() * 260;
+                        c.fillStyle = col(w.g + R() * 130, 45, 38 + R() * 22); c.fillRect(x, top, 108, 800);
+                        for (let y = top + 25; y < 760; y += 52) for (let q = 0; q < 3; q++) { c.fillStyle = R() < 0.6 ? '#ffe89a' : '#33415c'; c.fillRect(x + 14 + q * 30, y, 19, 28); }
+                    }
+                    c.fillStyle = '#4b5563'; c.fillRect(0, 780, 1000, 220);
+                    c.fillStyle = '#fde047'; for (let x = 20; x < 1000; x += 160) c.fillRect(x, 885, 95, 16);
+                } else if (w.bg === 'nubes') {
+                    for (let i = 0; i < 9; i++) {
+                        const x = R() * 1000, y = 60 + i * 110, r = 45 + R() * 40;
+                        c.fillStyle = `rgba(255,255,255,${0.55 + R() * 0.4})`;
+                        disc(x, y, r); disc(x + r, y + 12, r * 0.8); disc(x - r, y + 14, r * 0.75); disc(x + r * 0.4, y - r * 0.5, r * 0.75);
+                    }
+                } else if (w.bg === 'playa') {
+                    sun();
+                    [[470, 55], [560, 48], [640, 60]].forEach(([y, l], i) => { c.fillStyle = col(200 - i * 8, 75, l); wavy(y, 16, 45, ph + i * 2); });
+                    c.fillStyle = '#fff'; wavy(715, 20, 90, ph);
+                    c.fillStyle = col(w.g, 75, 72); wavy(735, 20, 90, ph);
+                    for (let i = 0; i < 60; i++) { c.fillStyle = col(w.g, 60, 55); disc(R() * 1000, 790 + R() * 200, 4); }
+                } else if (w.bg === 'castillo') {
+                    sun();
+                    for (let i = 0; i < 5; i++) {
+                        const x = 60 + i * 200, top = 350 + R() * 170;
+                        c.fillStyle = col(w.h[0], 25, 60 + i % 2 * 8); c.fillRect(x - 55, top, 110, 700);
+                        c.fillStyle = col(w.h[1] + i * 25, 65, 50); tri(x, top - 160, x + 80, top, x - 80, top);
+                        c.fillStyle = '#ffe89a'; c.fillRect(x - 16, top + 50, 32, 55);
+                    }
+                    c.fillStyle = col(w.g, 50, 42); wavy(790, 40, 130, ph);
+                    c.fillStyle = col(w.g, 55, 32); wavy(900, 25, 90, ph + 2);
+                } else if (w.bg === 'rayos') {
+                    for (let i = 0; i < 18; i++) {
+                        const a = i * Math.PI / 9 + ph;
+                        c.fillStyle = col(i % 2 ? w.h[0] : w.h[1] + i * 3, 78, i % 2 ? 60 : 72);
+                        tri(500, 500, 500 + Math.cos(a) * 1500, 500 + Math.sin(a) * 1500, 500 + Math.cos(a + 0.35) * 1500, 500 + Math.sin(a + 0.35) * 1500);
+                    }
+                    c.fillStyle = col(w.g, 70, 45, 0.35); disc(500, 500, 400);
+                } else if (w.bg === 'cuadros') {
+                    for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { c.fillStyle = col(w.h[(x + y) % 2] + x * 9 + y * 5, 60, (x + y) % 2 ? 52 : 70); c.fillRect(x * 167, y * 167, 168, 168); }
+                } else if (w.bg === 'lunares') {
+                    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = col(w.h[0] + (x * 47 + y * 31) % 160, 85, 74); disc(x * 140 + (y % 2) * 70, y * 140, 44); }
+                }
+                // Detalles alrededor y protagonista al centro
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                const stamp = (e, x, y, px, rot) => {
+                    c.save(); c.translate(x, y); c.rotate(rot);
+                    c.font = `${px}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+                    c.fillStyle = '#111'; c.fillText(e, 0, 0); c.restore();
+                };
+                const props = [...w.props.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(m => m[0]);
+                for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+                    if (x > 0 && x < 4 && y > 0 && y < 4) continue;
+                    if (R() < 0.12) continue;
+                    stamp(props[Math.floor(R() * props.length)], 100 + x * 200 + (R() - 0.5) * 60, 100 + y * 200 + (R() - 0.5) * 60, 90 + R() * 55, (R() - 0.5) * 0.7);
+                }
+                c.fillStyle = 'rgba(255,255,255,0.28)';
+                disc(500, 510, 325);
+                stamp(puz.emoji, 500, 520, 470 + R() * 70, (R() - 0.5) * 0.25);
+                c.restore();
+            }
+
+            // ---------- Corte en piezas (en proporción al tablero, de 0 a 1) ----------
+            function cut(puz) {
+                const R = seeded(puz.id + 5000), n = puz.n;
+                const rows = n <= 12 ? 3 : 4;
+                const counts = Array.from({ length: rows }, (_, i) => Math.floor(n / rows) + (i < n % rows ? 1 : 0));
+                for (let i = rows - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [counts[i], counts[j]] = [counts[j], counts[i]]; }
+                const H = 1 / rows;
+                const xs = counts.map(k => Array.from({ length: k + 1 }, (_, i) => (i === 0 || i === k ? i / k : (i + (R() - 0.5) * 0.16) / k)));
+                const side = xs.map((row, r) => row.map((x, i) => i === 0 || i === row.length - 1 ? null
+                    : { x, y: (r + 0.5 + (R() - 0.5) * 0.12) * H, r: 0.12 * Math.min(H, 1 / counts[r]), nx: R() < 0.5 ? 1 : -1, ny: 0 }));
+                const floor = [];
+                for (let r = 0; r < rows - 1; r++) {
+                    floor[r] = [];
+                    for (let i = 0; i < counts[r]; i++) {
+                        let a = 0, b = 0;
+                        for (let j = 0; j < counts[r + 1]; j++) {
+                            const lo = Math.max(xs[r][i], xs[r + 1][j]), hi = Math.min(xs[r][i + 1], xs[r + 1][j + 1]);
+                            if (hi - lo > b - a) { a = lo; b = hi; }
+                        }
+                        floor[r].push({ x: (a + b) / 2, y: (r + 1) * H, r: Math.min(0.12 * Math.min(H, 1 / counts[r]), (b - a) * 0.28), nx: 0, ny: R() < 0.5 ? 1 : -1 });
+                    }
+                }
+                const pieces = [];
+                counts.forEach((k, r) => {
+                    for (let i = 0; i < k; i++) {
+                        const x0 = xs[r][i], x1 = xs[r][i + 1], y0 = r * H, y1 = (r + 1) * H;
+                        const within = t => t.x > x0 && t.x < x1;
+                        pieces.push({
+                            x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2,
+                            edges: [
+                                [x0, y0, x1, y0, r ? floor[r - 1].filter(within) : []],
+                                [x1, y0, x1, y1, side[r][i + 1] ? [side[r][i + 1]] : []],
+                                [x1, y1, x0, y1, r < rows - 1 ? floor[r].filter(within).reverse() : []],
+                                [x0, y1, x0, y0, side[r][i] ? [side[r][i]] : []]
+                            ]
+                        });
+                    }
+                });
+                return pieces;
+            }
+            // Contorno de una pieza, con su centro en (0, 0) y el tablero de tamaño B
+            function outline(p, B) {
+                const path = new Path2D();
+                const X = v => (v - p.cx) * B, Y = v => (v - p.cy) * B;
+                path.moveTo(X(p.x0), Y(p.y0));
+                p.edges.forEach(([ax, ay, bx, by, tabs]) => {
+                    const d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d;
+                    tabs.forEach(t => {
+                        const r = t.r * B, x = X(t.x), y = Y(t.y), ox = x + t.nx * r, oy = y + t.ny * r;
+                        path.lineTo(x - ux * r * 0.6, y - uy * r * 0.6);
+                        const a1 = Math.atan2(-uy * 0.6 - t.ny * 0.8, -ux * 0.6 - t.nx * 0.8);
+                        const a2 = Math.atan2(uy * 0.6 - t.ny * 0.8, ux * 0.6 - t.nx * 0.8);
+                        path.arc(ox, oy, r, a1, a2, ux * t.ny - uy * t.nx > 0);
+                        path.lineTo(x + ux * r * 0.6, y + uy * r * 0.6);
+                    });
+                    path.lineTo(X(bx), Y(by));
+                });
+                path.closePath();
+                return path;
+            }
+
+            // ---------- Progreso ----------
+            let solved = new Set(), half = null; // half: { id, placed: [...] } a medio armar
+            try {
+                const d = JSON.parse(localStorage.getItem(PUZ_KEY) || 'null');
+                if (d) { solved = new Set((d.solved || []).filter(i => list[i])); half = d.half || null; }
+            } catch (e) {}
+            function save() {
+                try { localStorage.setItem(PUZ_KEY, JSON.stringify({ solved: [...solved], half })); } catch (e) {}
+            }
+
+            // ---------- Galería ----------
+            const $ = id => document.getElementById(id);
+            const grid = $('puzGrid');
+            let built = false;
+            function mark(puz) {
+                puz.card.classList.toggle('done', solved.has(puz.id));
+                $('puzDone').textContent = solved.size;
+            }
+            function show() {
+                if (!built) {
+                    built = true;
+                    const paint = el => {
+                        const cv = el.querySelector('canvas');
+                        cv.width = cv.height = 180;
+                        paintScene(cv.getContext('2d'), 180, list[el.dataset.id]);
+                    };
+                    // Las miniaturas se pintan solo cuando se van a ver
+                    const eye = new IntersectionObserver(es => es.forEach(e => {
+                        if (e.isIntersecting) { eye.unobserve(e.target); paint(e.target); }
+                    }), { root: grid, rootMargin: '200px' });
+                    list.forEach(puz => {
+                        const b = document.createElement('button');
+                        b.className = 'puz-card';
+                        b.dataset.id = puz.id;
+                        b.setAttribute('aria-label', `${puz.name}, ${puz.n} piezas`);
+                        b.innerHTML = `<canvas width="1" height="1"></canvas><span>🧩 ${puz.n}</span><i>✅</i>`;
+                        b.addEventListener('click', () => open(puz));
+                        puz.card = b;
+                        grid.appendChild(b);
+                        eye.observe(b);
+                    });
+                }
+                list.forEach(mark);
+            }
+
+            // ---------- Mesa de juego ----------
+            const table = $('puzTable'), cv = $('puzCanvas'), g = cv.getContext('2d');
+            let game = null, drag = null, frame = 0, ghost = true;
+
+            function open(puz) {
+                const image = document.createElement('canvas');
+                image.width = image.height = 1000;
+                paintScene(image.getContext('2d'), 1000, puz);
+                const pieces = cut(puz);
+                if (half && half.id === puz.id) half.placed.forEach(i => { if (pieces[i]) pieces[i].placed = true; });
+                else half = null;
+                const order = pieces.map((_, i) => i);
+                for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+                game = { puz, image, pieces, order, done: false };
+                drag = null;
+                $('puzTitle').textContent = `${puz.emoji} ${puz.name}`;
+                $('puzWin').classList.add('hidden');
+                table.classList.remove('hidden');
+                document.documentElement.style.overflow = 'hidden';
+                layout();
+            }
+            function close() {
+                if (!game) return;
+                mark(game.puz);
+                game = drag = null;
+                table.classList.add('hidden');
+                document.documentElement.style.overflow = '';
+            }
+
+            function layout() {
+                if (!game) return;
+                const W = cv.clientWidth, Hh = cv.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+                if (!W || !Hh) return;
+                cv.width = Math.round(W * dpr);
+                cv.height = Math.round(Hh * dpr);
+                const B = Math.floor(Math.min(W - 16, Hh * 0.55));
+                Object.assign(game, { W, H: Hh, dpr, B, bx: (W - B) / 2, by: 8 });
+                // Bandeja: las piezas sueltas en filas debajo del tablero
+                const top = game.by + B + 12, area = Hh - top - 4;
+                const loose = game.order.filter(i => !game.pieces[i].placed), n = loose.length;
+                let best = null;
+                for (let cols = 3; cols <= 8; cols++) {
+                    const rows = Math.ceil(game.pieces.length / cols), cell = Math.min(W / cols, area / rows);
+                    if (!best || cell > best.cell) best = { cols, rows, cell };
+                }
+                const big = Math.max(...game.pieces.map(p => Math.max(p.x1 - p.x0, p.y1 - p.y0))) * B * 1.3;
+                game.small = Math.min(1, best.cell * 1.08 / big);
+                loose.forEach((i, k) => {
+                    const p = game.pieces[i];
+                    p.x = (k % best.cols + 0.5) * W / best.cols;
+                    p.y = top + (Math.floor(k / best.cols) + 0.5) * area / best.rows;
+                    p.scale = game.small;
+                });
+                game.pieces.forEach(p => {
+                    p.path = outline(p, B);
+                    const m = 0.09 * B, w = (p.x1 - p.x0) * B + 2 * m, h = (p.y1 - p.y0) * B + 2 * m;
+                    const pic = document.createElement('canvas');
+                    pic.width = Math.ceil(w * dpr); pic.height = Math.ceil(h * dpr);
+                    const c = pic.getContext('2d');
+                    c.scale(dpr, dpr);
+                    c.translate(w / 2, h / 2);
+                    c.save();
+                    c.clip(p.path);
+                    c.drawImage(game.image, -p.cx * B, -p.cy * B, B, B);
+                    c.restore();
+                    c.lineJoin = 'round';
+                    c.lineWidth = 2.2; c.strokeStyle = 'rgba(0,0,0,0.55)'; c.stroke(p.path);
+                    c.lineWidth = 0.9; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke(p.path);
+                    Object.assign(p, { pic, w, h });
+                });
+                draw();
+            }
+
+            function draw() { if (!frame) frame = requestAnimationFrame(render); }
+            function render() {
+                frame = 0;
+                if (!game) return;
+                const { W, H: Hh, dpr, B, bx, by, pieces } = game;
+                g.setTransform(dpr, 0, 0, dpr, 0, 0);
+                g.clearRect(0, 0, W, Hh);
+                g.fillStyle = 'rgba(0,0,0,0.45)';
+                g.fillRect(bx, by, B, B);
+                if (game.done) g.drawImage(game.image, bx, by, B, B);
+                else {
+                    if (ghost) { g.globalAlpha = 0.22; g.drawImage(game.image, bx, by, B, B); g.globalAlpha = 1; }
+                    const put = (p, x, y, s, lift) => {
+                        g.save();
+                        g.translate(x, y); g.scale(s, s);
+                        if (lift) { g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 14 * dpr; g.shadowOffsetY = 7 * dpr; }
+                        g.drawImage(p.pic, -p.w / 2, -p.h / 2, p.w, p.h);
+                        g.restore();
+                    };
+                    pieces.forEach(p => { if (p.placed) put(p, bx + p.cx * B, by + p.cy * B, 1); });
+                    game.order.forEach(i => { const p = pieces[i]; if (!p.placed) put(p, p.x, p.y, p.scale, drag && drag.p === p); });
+                }
+                g.strokeStyle = 'rgba(255,255,255,0.7)';
+                g.lineWidth = 1;
+                g.strokeRect(bx, by, B, B);
+                const left = pieces.filter(p => !p.placed).length;
+                $('puzLeft').textContent = game.done ? '¡Completo!' : `${pieces.length - left} de ${pieces.length} piezas`;
+            }
+
+            function pick(x, y) {
+                const loose = game.order.map(i => game.pieces[i]).filter(p => !p.placed).reverse();
+                g.setTransform(1, 0, 0, 1, 0, 0);
+                return loose.find(p => g.isPointInPath(p.path, (x - p.x) / p.scale, (y - p.y) / p.scale))
+                    || loose.map(p => [Math.hypot(x - p.x, y - p.y), p]).filter(a => a[0] < 30).sort((a, b) => a[0] - b[0]).map(a => a[1])[0];
+            }
+            function moveTo(e) {
+                const r = cv.getBoundingClientRect(), p = drag.p;
+                p.x = Math.max(10, Math.min(game.W - 10, e.clientX - r.left + drag.dx));
+                p.y = Math.max(10, Math.min(game.H - 10, e.clientY - r.top + drag.dy));
+                draw();
+            }
+            cv.addEventListener('pointerdown', e => {
+                if (!game || game.done || drag || e.button > 0) return;
+                const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+                const p = pick(x, y);
+                if (!p) return;
+                try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+                // Con el dedo, la pieza sube un poco para que no la tape
+                const up = e.pointerType === 'touch' ? 26 : 0;
+                drag = { p, id: e.pointerId, dx: (p.x - x) / p.scale, dy: (p.y - y) / p.scale - up };
+                const i = game.pieces.indexOf(p);
+                game.order = game.order.filter(k => k !== i).concat(i);
+                p.scale = 1;
+                moveTo(e);
+            });
+            cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) moveTo(e); });
+            function drop(e) {
+                if (!drag || e.pointerId !== drag.id) return;
+                const p = drag.p, { B, bx, by } = game;
+                drag = null;
+                const near = Math.min(p.x1 - p.x0, p.y1 - p.y0) * B * 0.38;
+                if (Math.hypot(p.x - bx - p.cx * B, p.y - by - p.cy * B) < near) {
+                    p.placed = true;
+                    if (game.pieces.every(q => q.placed)) win();
+                    else {
+                        half = { id: game.puz.id, placed: game.pieces.flatMap((q, i) => q.placed ? [i] : []) };
+                        save();
+                        playTone([783.99], 'sine', 0.12);
+                    }
+                } else if (p.y > by + B) p.scale = game.small; // de vuelta a la bandeja
+                draw();
+            }
+            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, drop));
+            ['touchstart', 'touchmove'].forEach(ev => cv.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+
+            function win() {
+                game.done = true;
+                half = null;
+                solved.add(game.puz.id);
+                save();
+                mark(game.puz);
+                $('puzWinText').textContent = `🎉 ¡Lo armaste! Llevas ${solved.size} de ${list.length}`;
+                $('puzWin').classList.remove('hidden');
+                playTone([523.25, 659.25, 783.99, 1046.5], 'sine', 0.22);
+            }
+            function random() {
+                const now = game && game.puz.id;
+                const todo = list.filter(p => !solved.has(p.id) && p.id !== now);
+                const from = todo.length ? todo : list;
+                open(from[Math.floor(Math.random() * from.length)]);
+            }
+
+            $('puzClose').addEventListener('click', close);
+            $('puzBack').addEventListener('click', close);
+            $('puzNext').addEventListener('click', random);
+            $('puzGhost').addEventListener('click', () => {
+                ghost = !ghost;
+                $('puzGhost').setAttribute('aria-pressed', ghost);
+                draw();
+            });
+            window.addEventListener('resize', layout);
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+            return {
+                show, random, list,
+                copy() { copyToClipboard(`🧩 Llevo ${solved.size} de ${list.length} rompecabezas armados en el Oráculo del Caos`, '¡Progreso copiado!'); }
+            };
+        })();
+
+        // ==========================================
         // MODO 3D
         // ==========================================
         const view3d = (() => {
@@ -3367,7 +3886,7 @@
             let holding = false; // hay un dedo en la pantalla
 
             // Al dibujar o contar clics la tarjeta se queda quieta, para que el dedo sea exacto
-            const mustBeFlat = () => currentCategory === 'dibujo' || currentCategory === 'clics';
+            const mustBeFlat = () => ['dibujo', 'clics', 'rompe'].includes(currentCategory);
 
             // Solo se mueve al tocar: se inclina hacia el dedo y al soltar vuelve a quedarse quieta
             function step(now) {
@@ -3682,7 +4201,10 @@
                 const isGame = currentCategory === 'gato';
                 const isDraw = currentCategory === 'dibujo';
                 const isClicks = currentCategory === 'clics';
-                resultBox.classList.toggle('hidden', isGame || isDraw || isClicks);
+                const isPuzzle = currentCategory === 'rompe';
+                resultBox.classList.toggle('hidden', isGame || isDraw || isClicks || isPuzzle);
+                document.getElementById('puzPanel').classList.toggle('hidden', !isPuzzle);
+                if (isPuzzle) puzzles.show();
                 document.getElementById('clickPanel').classList.toggle('hidden', !isClicks);
                 clickGame.reset();
                 document.getElementById('drawPanel').classList.toggle('hidden', !isDraw);
@@ -3691,7 +4213,7 @@
                 copyBtn.setAttribute('aria-label', copyBtn.title);
                 if (isDraw) drawing.show();
                 document.getElementById('tttPanel').classList.toggle('hidden', !isGame);
-                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : isDraw ? '📄 Hoja nueva' : isClicks ? '🔄 Otra vez' : '✨ Invocar';
+                document.getElementById('generateLabel').textContent = isGame ? '🎮 Partida nueva' : isDraw ? '📄 Hoja nueva' : isClicks ? '🔄 Otra vez' : isPuzzle ? '🧩 Uno al azar' : '✨ Invocar';
                 if (isGame && !tttStarted) tttNewGame();
                 updateRemaining();
             });
@@ -3701,7 +4223,7 @@
 
         // Atajo con la barra espaciadora
         document.addEventListener('keydown', (e) => {
-            if (e.code === 'Space' && !['dibujo', 'clics'].includes(currentCategory) && document.activeElement.tagName !== 'BUTTON') {
+            if (e.code === 'Space' && !['dibujo', 'clics', 'rompe'].includes(currentCategory) && document.activeElement.tagName !== 'BUTTON') {
                 e.preventDefault();
                 invokeChaos();
             }
@@ -3710,6 +4232,7 @@
         copyBtn.addEventListener('click', () => {
             if (currentCategory === 'dibujo') { drawing.undo(); return; }
             if (currentCategory === 'clics') { clickGame.copy(); return; }
+            if (currentCategory === 'rompe') { puzzles.copy(); return; }
             if (currentCategory === 'gato') {
                 copyToClipboard(`⭕❌ Tic Tac Toe en el Oráculo del Caos — ${document.getElementById('tttScore').innerText.replace(/\n/g, ' ')}`, '¡Marcador copiado!');
                 return;
