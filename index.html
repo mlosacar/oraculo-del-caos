@@ -3953,7 +3953,7 @@
             }
 
             $('puzClose').addEventListener('click', close);
-            $('puzBack').addEventListener('click', close);
+            $('puzBack').addEventListener('click', () => { playMagicSound(); close(); });
             $('puzNext').addEventListener('click', () => { playMagicSound(); random(); });
             $('puzGhost').addEventListener('click', () => {
                 ghost = !ghost;
