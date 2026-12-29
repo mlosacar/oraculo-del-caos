@@ -178,7 +178,7 @@
         .quiz-opt:not(.border-emerald-300):not(.border-red-300) {
             border: 1px solid rgba(255, 255, 255, 0.4) !important;
         }
-        #generateBtn { border: 1px solid rgba(255, 255, 255, 0.6) !important; }
+        #generateBtn, #puzNext { border: 1px solid rgba(255, 255, 255, 0.6) !important; }
 
         /* Categorías en cuadrícula: dibujo, nombre y cantidad */
         .cat-btn {
@@ -262,19 +262,19 @@
 
         /* Botones con grosor que se hunden al tocarlos */
         .mode-3d .cat-btn, .mode-3d #copyBtn, .mode-3d #resetBtn, .mode-3d .seg-btn,
-        .mode-3d .quiz-opt, .mode-3d .ttt-cell, .mode-3d #clickPad, .mode-3d #btn3d, .mode-3d #musicBtn, .mode-3d #autoDone {
+        .mode-3d .quiz-opt, .mode-3d .ttt-cell, .mode-3d #clickPad, .mode-3d #btn3d, .mode-3d #musicBtn, .mode-3d .puz-btn, .mode-3d #autoDone {
             box-shadow: 0 5px 0 rgba(255, 255, 255, 0.22), 0 8px 8px rgba(0, 0, 0, 0.35);
         }
         .mode-3d .cat-btn.bg-white, .mode-3d .seg-btn.on, .mode-3d #btn3d {
             box-shadow: 0 5px 0 #94a3b8, 0 8px 8px rgba(0, 0, 0, 0.35);
         }
-        .mode-3d #generateBtn {
+        .mode-3d #generateBtn, .mode-3d #puzNext {
             box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -7px 0 rgba(0, 0, 0, 0.28), 0 8px 12px rgba(0, 0, 0, 0.4);
         }
         .mode-3d #btn3d:active, .mode-3d #musicBtn:active { translate: 0 4px 46px !important; }
         .mode-3d .cat-btn:active, .mode-3d #copyBtn:active { translate: 0 4px 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
-        .mode-3d #generateBtn:active { translate: 0 3px 4px; }
-        .mode-3d #btn3d:active, .mode-3d #resetBtn:active, .mode-3d .seg-btn:active, .mode-3d .quiz-opt:active,
+        .mode-3d #generateBtn:active, .mode-3d #puzNext:active { translate: 0 3px 4px; }
+        .mode-3d #btn3d:active, .mode-3d #resetBtn:active, .mode-3d .seg-btn:active, .mode-3d .quiz-opt:active, .mode-3d .puz-btn:active,
         .mode-3d .ttt-cell:active { translate: 0 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
         .mode-3d #clickPad.hit { translate: 0 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22); }
 
