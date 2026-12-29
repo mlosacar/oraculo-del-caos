@@ -3952,7 +3952,7 @@
 
             $('puzClose').addEventListener('click', close);
             $('puzBack').addEventListener('click', close);
-            $('puzNext').addEventListener('click', random);
+            $('puzNext').addEventListener('click', () => { playMagicSound(); random(); });
             $('puzGhost').addEventListener('click', () => {
                 ghost = !ghost;
                 $('puzGhost').setAttribute('aria-pressed', ghost);
