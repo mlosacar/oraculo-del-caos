@@ -3005,10 +3005,12 @@
                 return;
             }
             if (currentCategory === 'clics') {
+                playMagicSound();
                 clickGame.reset();
                 return;
             }
             if (currentCategory === 'dibujo') {
+                playMagicSound();
                 drawing.clear();
                 return;
             }
@@ -4350,12 +4352,14 @@
         }
         resetBtn.addEventListener('click', () => {
             if (!resetTimer) {
+                playTone([523.25], 'sine', 0.2);
                 resetBtn.textContent = '⚠️ ¿Seguro? Toca otra vez';
                 resetBtn.classList.add('bg-red-600');
                 resetTimer = setTimeout(disarmReset, 4000);
                 return;
             }
             disarmReset();
+            playMagicSound();
             Object.values(seenItems).forEach(set => set.clear());
             invocationCount = 0;
             triviaCorrect = 0;
