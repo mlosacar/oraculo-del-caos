@@ -3528,26 +3528,26 @@
             const PUZ_KEY = 'oraculo-del-caos-rompecabezas-v1'; // aparte del progreso de la app
             // 20 mundos con 10 protagonistas cada uno. h: tonos del cielo, g: tono del suelo
             const WORLDS = [
-                { bg: 'mar', h: [190, 225], g: 45, props: '🐚🐟🌿⭐🐠', who: '🐙 Pulpo curioso|🐡 Pez globo|🦈 Tiburón amable|🐬 Delfín juguetón|🐳 Ballena feliz|🦑 Calamar gigante|🦞 Langosta elegante|🐢 Tortuga marina|🦐 Camarón bailarín|🧜‍♀️ Sirena del arrecife' },
-                { bg: 'espacio', h: [245, 290], g: 265, props: '⭐🌟✨💫🌙', who: '🚀 Cohete veloz|🛸 Platillo volador|👩‍🚀 Astronauta valiente|👽 Extraterrestre amigo|🪐 Planeta con anillos|🛰️ Satélite explorador|🌍 La Tierra|☄️ Cometa brillante|🌕 Luna llena|🤖 Robot espacial' },
-                { bg: 'colinas', h: [95, 160], g: 130, props: '🌴🌿🍃🌺🍌', who: '🐒 Mono travieso|🦜 Loro de colores|🐅 Tigre de la selva|🐆 Leopardo veloz|🦍 Gorila fuerte|🐍 Serpiente verde|🦎 Lagartija rápida|🐊 Cocodrilo dormilón|🦥 Perezoso tranquilo|🦧 Orangután sabio' },
-                { bg: 'colinas', h: [28, 50], g: 60, props: '🌾🌳🦅☁️🌿', who: '🦁 León rey|🐘 Elefante gigante|🦒 Jirafa alta|🦓 Cebra rayada|🦏 Rinoceronte|🦛 Hipopótamo|🐃 Búfalo|🐗 Jabalí|🦔 Erizo viajero|🦩 Flamenco rosado' },
-                { bg: 'montes', h: [200, 215], g: 205, nieve: true, props: '🌲❄️☃️🌨️🎄', who: '🐧 Pingüino|⛄ Muñeco de nieve|🐺 Lobo del norte|🦊 Zorro en la nieve|🛷 Trineo|⛷️ Esquiador|🏂 Snowboard|⛸️ Patines de hielo|🦉 Búho nevado|🐻 Oso de montaña' },
-                { bg: 'colinas', h: [195, 205], g: 95, props: '🌾🌽🥕🌳🌼', who: '🐄 Vaca lechera|🐖 Cerdito|🐑 Oveja lanuda|🐓 Gallo cantor|🐎 Caballo al galope|🐐 Cabra saltarina|🦆 Pato de la granja|🚜 Tractor|🐕 Perro pastor|🐇 Conejo saltarín' },
-                { bg: 'colinas', h: [175, 330], g: 110, props: '🌸🌼🍀🌷🍄', who: '🦋 Mariposa|🐝 Abeja trabajadora|🐞 Mariquita|🐌 Caracol paseador|🌻 Girasol|🌹 Rosa roja|🐛 Oruga|🌺 Flor tropical|🐿️ Ardilla|🌵 Cactus florido' },
-                { bg: 'lunares', h: [325, 350], g: 300, props: '🍬🍓🍒🍭🍡', who: '🍰 Rebanada de pastel|🧁 Panquecito|🍩 Dona glaseada|🍦 Helado|🍪 Galleta|🎂 Pastel de cumpleaños|🍫 Chocolate|🍮 Flan|🍨 Copa de helado|🥧 Tarta casera' },
-                { bg: 'rayos', h: [50, 85], g: 40, props: '🍃🌿🍋🍏🍑', who: '🍎 Manzana roja|🍌 Plátano|🍓 Fresa|🍉 Sandía|🍍 Piña|🥝 Kiwi|🍇 Uvas|🍊 Mandarina|🍒 Cerezas|🥭 Mango' },
-                { bg: 'ciudad', h: [205, 30], g: 220, props: '☁️🌳🏢🚏🌳', who: '🚒 Camión de bomberos|🚌 Autobús|🚕 Taxi|🚓 Patrulla|🚑 Ambulancia|🏎️ Auto de carreras|🚲 Bicicleta|🛵 Motoneta|🚦 Semáforo|🚂 Tren de vapor' },
-                { bg: 'nubes', h: [200, 185], g: 200, props: '☁️🐦⛅☁️🎈', who: '✈️ Avión|🚁 Helicóptero|🪁 Cometa de papel|🌈 Arcoíris|🕊️ Paloma|🛩️ Avioneta|🦢 Cisne|🪂 Paracaidista|🌞 Sol sonriente|🦅 Águila' },
-                { bg: 'montes', h: [12, 40], g: 15, props: '🌴🌿🦴🔥🌋', who: '🦖 Tiranosaurio|🦕 Dinosaurio cuellilargo|🌋 Volcán|🥚 Huevo misterioso|🦴 Fósil|🐉 Dragón volador|🐲 Cabeza de dragón|🗿 Estatua de piedra|🔥 Fogata gigante|🦂 Escorpión' },
-                { bg: 'castillo', h: [265, 330], g: 120, props: '⭐🌹✨🌳💜', who: '🏰 Castillo|👑 Corona|🦄 Unicornio|🧙 Mago|🧚 Hada|🤴 Príncipe|👸 Princesa|🗡️ Espada del héroe|🛡️ Escudo|🧝 Elfo del bosque' },
-                { bg: 'playa', h: [190, 200], g: 42, props: '🐚⭐☀️🌴🍉', who: '🏖️ Día de playa|🏄 Surfista|🐚 Concha|🦀 Cangrejo|🌴 Palmera|🥥 Coco|🏐 Voleibol|⛵ Velero|🏝️ Isla desierta|🤿 Buceo' },
-                { bg: 'rayos', h: [270, 210], g: 280, props: '🎵🎶🎼🎵🎶', who: '🎸 Guitarra|🎹 Piano|🥁 Tambor|🎺 Trompeta|🎻 Violín|🎷 Saxofón|🎤 Micrófono|🎧 Audífonos|📻 Radio|🪕 Banjo' },
-                { bg: 'cuadros', h: [140, 175], g: 120, props: '🏅🎽⭐👟🏁', who: '⚽ Fútbol|🏀 Baloncesto|🏈 Fútbol americano|⚾ Béisbol|🎾 Tenis|🏓 Ping-pong|🥊 Guante de boxeo|🎳 Bolos|🏆 Trofeo|🛹 Patineta' },
-                { bg: 'rayos', h: [0, 45], g: 350, props: '🎊🍿⭐🎟️🎶', who: '🎪 Carpa de circo|🤹 Malabarista|🎡 Rueda de la fortuna|🎢 Montaña rusa|🎠 Carrusel|🎈 Globo|🎁 Regalo sorpresa|🎉 Fiesta|🤡 Payaso|🎭 Teatro' },
-                { bg: 'dunas', h: [35, 15], g: 36, props: '🌵☀️🦎🌵🐍', who: '🐪 Camello|🤠 Vaquero|🐫 Camello de dos jorobas|🏺 Vasija antigua|⛺ Campamento|🧭 Brújula|🗺️ Mapa del tesoro|💎 Diamante|🐂 Toro|🏜️ Paisaje del desierto' },
-                { bg: 'cuadros', h: [185, 215], g: 200, props: '⚛️🧫🔋📐💊', who: '🔬 Microscopio|🧪 Tubo de ensayo|🧬 ADN|🔭 Telescopio|🧲 Imán|⚗️ Alambique|🩺 Estetoscopio|🧠 Cerebro|💡 Gran idea|🦠 Microbio' },
-                { bg: 'noche', h: [260, 235], g: 280, props: '🦇⭐🕸️🍬🌲', who: '🎃 Calabaza|👻 Fantasma amistoso|🧟 Zombi despistado|🧛 Vampiro|🕷️ Araña|🐈 Gato nocturno|🕯️ Vela|🌙 Luna creciente|🗝️ Llave secreta|🐸 Rana encantada' }
+                { bg: 'mar', h: [190, 225], g: 45, who: '🐙 Pulpo curioso|🐡 Pez globo|🦈 Tiburón amable|🐬 Delfín juguetón|🐳 Ballena feliz|🦑 Calamar gigante|🦞 Langosta elegante|🐢 Tortuga marina|🦐 Camarón bailarín|🧜‍♀️ Sirena del arrecife' },
+                { bg: 'espacio', h: [245, 290], g: 265, who: '🚀 Cohete veloz|🛸 Platillo volador|👩‍🚀 Astronauta valiente|👽 Extraterrestre amigo|🪐 Planeta con anillos|🛰️ Satélite explorador|🌍 La Tierra|☄️ Cometa brillante|🌕 Luna llena|🤖 Robot espacial' },
+                { bg: 'colinas', h: [95, 160], g: 130, who: '🐒 Mono travieso|🦜 Loro de colores|🐅 Tigre de la selva|🐆 Leopardo veloz|🦍 Gorila fuerte|🐍 Serpiente verde|🦎 Lagartija rápida|🐊 Cocodrilo dormilón|🦥 Perezoso tranquilo|🦧 Orangután sabio' },
+                { bg: 'colinas', h: [28, 50], g: 60, who: '🦁 León rey|🐘 Elefante gigante|🦒 Jirafa alta|🦓 Cebra rayada|🦏 Rinoceronte|🦛 Hipopótamo|🐃 Búfalo|🐗 Jabalí|🦔 Erizo viajero|🦩 Flamenco rosado' },
+                { bg: 'montes', h: [200, 215], g: 205, nieve: true, who: '🐧 Pingüino|⛄ Muñeco de nieve|🐺 Lobo del norte|🦊 Zorro en la nieve|🛷 Trineo|⛷️ Esquiador|🏂 Snowboard|⛸️ Patines de hielo|🦉 Búho nevado|🐻 Oso de montaña' },
+                { bg: 'colinas', h: [195, 205], g: 95, who: '🐄 Vaca lechera|🐖 Cerdito|🐑 Oveja lanuda|🐓 Gallo cantor|🐎 Caballo al galope|🐐 Cabra saltarina|🦆 Pato de la granja|🚜 Tractor|🐕 Perro pastor|🐇 Conejo saltarín' },
+                { bg: 'colinas', h: [175, 330], g: 110, who: '🦋 Mariposa|🐝 Abeja trabajadora|🐞 Mariquita|🐌 Caracol paseador|🌻 Girasol|🌹 Rosa roja|🐛 Oruga|🌺 Flor tropical|🐿️ Ardilla|🌵 Cactus florido' },
+                { bg: 'lunares', h: [325, 350], g: 300, who: '🍰 Rebanada de pastel|🧁 Panquecito|🍩 Dona glaseada|🍦 Helado|🍪 Galleta|🎂 Pastel de cumpleaños|🍫 Chocolate|🍮 Flan|🍨 Copa de helado|🥧 Tarta casera' },
+                { bg: 'rayos', h: [50, 85], g: 40, who: '🍎 Manzana roja|🍌 Plátano|🍓 Fresa|🍉 Sandía|🍍 Piña|🥝 Kiwi|🍇 Uvas|🍊 Mandarina|🍒 Cerezas|🥭 Mango' },
+                { bg: 'ciudad', h: [205, 30], g: 220, who: '🚒 Camión de bomberos|🚌 Autobús|🚕 Taxi|🚓 Patrulla|🚑 Ambulancia|🏎️ Auto de carreras|🚲 Bicicleta|🛵 Motoneta|🚦 Semáforo|🚂 Tren de vapor' },
+                { bg: 'nubes', h: [200, 185], g: 200, who: '✈️ Avión|🚁 Helicóptero|🪁 Cometa de papel|🌈 Arcoíris|🕊️ Paloma|🛩️ Avioneta|🦢 Cisne|🪂 Paracaidista|🌞 Sol sonriente|🦅 Águila' },
+                { bg: 'montes', h: [12, 40], g: 15, who: '🦖 Tiranosaurio|🦕 Dinosaurio cuellilargo|🌋 Volcán|🥚 Huevo misterioso|🦴 Fósil|🐉 Dragón volador|🐲 Cabeza de dragón|🗿 Estatua de piedra|🔥 Fogata gigante|🦂 Escorpión' },
+                { bg: 'castillo', h: [265, 330], g: 120, who: '🏰 Castillo|👑 Corona|🦄 Unicornio|🧙 Mago|🧚 Hada|🤴 Príncipe|👸 Princesa|🗡️ Espada del héroe|🛡️ Escudo|🧝 Elfo del bosque' },
+                { bg: 'playa', h: [190, 200], g: 42, who: '🏖️ Día de playa|🏄 Surfista|🐚 Concha|🦀 Cangrejo|🌴 Palmera|🥥 Coco|🏐 Voleibol|⛵ Velero|🏝️ Isla desierta|🤿 Buceo' },
+                { bg: 'rayos', h: [270, 210], g: 280, who: '🎸 Guitarra|🎹 Piano|🥁 Tambor|🎺 Trompeta|🎻 Violín|🎷 Saxofón|🎤 Micrófono|🎧 Audífonos|📻 Radio|🪕 Banjo' },
+                { bg: 'cuadros', h: [140, 175], g: 120, who: '⚽ Fútbol|🏀 Baloncesto|🏈 Fútbol americano|⚾ Béisbol|🎾 Tenis|🏓 Ping-pong|🥊 Guante de boxeo|🎳 Bolos|🏆 Trofeo|🛹 Patineta' },
+                { bg: 'rayos', h: [0, 45], g: 350, who: '🎪 Carpa de circo|🤹 Malabarista|🎡 Rueda de la fortuna|🎢 Montaña rusa|🎠 Carrusel|🎈 Globo|🎁 Regalo sorpresa|🎉 Fiesta|🤡 Payaso|🎭 Teatro' },
+                { bg: 'dunas', h: [35, 15], g: 36, who: '🐪 Camello|🤠 Vaquero|🐫 Camello de dos jorobas|🏺 Vasija antigua|⛺ Campamento|🧭 Brújula|🗺️ Mapa del tesoro|💎 Diamante|🐂 Toro|🏜️ Paisaje del desierto' },
+                { bg: 'cuadros', h: [185, 215], g: 200, who: '🔬 Microscopio|🧪 Tubo de ensayo|🧬 ADN|🔭 Telescopio|🧲 Imán|⚗️ Alambique|🩺 Estetoscopio|🧠 Cerebro|💡 Gran idea|🦠 Microbio' },
+                { bg: 'noche', h: [260, 235], g: 280, who: '🎃 Calabaza|👻 Fantasma amistoso|🧟 Zombi despistado|🧛 Vampiro|🕷️ Araña|🐈 Gato nocturno|🕯️ Vela|🌙 Luna creciente|🗝️ Llave secreta|🐸 Rana encantada' }
             ];
             const list = [];
             for (let k = 0; k < 10; k++) WORLDS.forEach(w => { // se alternan los mundos
@@ -3663,7 +3663,7 @@
                 } else if (w.bg === 'lunares') {
                     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = col(w.h[0] + (x * 47 + y * 31) % 160, 85, 74); disc(x * 140 + (y % 2) * 70, y * 140, 44); }
                 }
-                // Detalles alrededor y protagonista al centro
+                // Protagonista al centro
                 c.textAlign = 'center';
                 c.textBaseline = 'middle';
                 const stamp = (e, x, y, px, rot) => {
@@ -3671,12 +3671,6 @@
                     c.font = `${px}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
                     c.fillStyle = '#111'; c.fillText(e, 0, 0); c.restore();
                 };
-                const props = [...w.props.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(m => m[0]);
-                for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-                    if (x > 0 && x < 4 && y > 0 && y < 4) continue;
-                    if (R() < 0.12) continue;
-                    stamp(props[Math.floor(R() * props.length)], 100 + x * 200 + (R() - 0.5) * 60, 100 + y * 200 + (R() - 0.5) * 60, 90 + R() * 55, (R() - 0.5) * 0.7);
-                }
                 c.fillStyle = 'rgba(255,255,255,0.28)';
                 disc(500, 510, 325);
                 stamp(puz.emoji, 500, 520, 470 + R() * 70, (R() - 0.5) * 0.25);
