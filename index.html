@@ -3001,6 +3001,7 @@
         // ==========================================
         function invokeChaos() {
             if (currentCategory === 'rompe') {
+                playMagicSound();
                 puzzles.random();
                 return;
             }
